@@ -3,8 +3,8 @@
 @section('title', 'Notifications')
 
 @section('content')
-<div class="p-8 space-y-8">
-                <div class="flex items-end justify-between">
+<div class="p-2 sm:p-4 md:p-8 space-y-6 md:space-y-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div>
                         <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant font-bold">Alerts</span>
                         <h3 class="font-headline text-4xl font-extrabold tracking-tight text-primary mt-1">Notification Center</h3>

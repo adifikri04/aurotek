@@ -88,7 +88,7 @@
 </head>
 
 <body
-  class="bg-slate-950 text-on-surface font-body h-dvh overflow-hidden flex flex-col items-center justify-center relative">
+  class="bg-slate-950 text-on-surface font-body min-h-dvh overflow-y-auto lg:h-dvh lg:overflow-hidden flex flex-col items-center justify-center relative">
   <!-- Full-Screen Dimmed Facility Background -->
   <div class="fixed inset-0 -z-10 overflow-hidden">
     <img src="{{ asset('assets/images/login-bg.jpg') }}" alt="Facility Background" class="w-full h-full object-cover brightness-50 blur-[6px] scale-105" />

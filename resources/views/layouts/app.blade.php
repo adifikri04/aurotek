@@ -94,10 +94,16 @@
         <div class="absolute -bottom-32 left-1/3 w-[32rem] h-[32rem] rounded-full bg-sky-200/40 blur-[120px]"></div>
     </div>
     
-    <!-- SideNavBar (Fixed) -->
-    <aside class="fixed left-0 top-0 h-screen w-64 z-50 glass-surface border-r border-white/60 shadow-[4px_0_24px_rgba(1,45,29,0.05)] flex flex-col p-4 gap-2">
-        <div class="mb-6 px-2 flex items-center justify-center">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- SideNavBar (Fixed on Desktop, Drawer on Mobile) -->
+    <aside id="appSidebar" class="fixed left-0 top-0 h-screen w-64 z-50 glass-surface border-r border-white/60 shadow-[4px_0_24px_rgba(1,45,29,0.05)] flex flex-col p-4 gap-2 -translate-x-full lg:translate-x-0 transition-transform duration-200">
+        <div class="mb-6 px-2 flex items-center justify-center relative">
             <img src="{{ asset('assets/images/logo.png') }}" class="h-24 w-auto object-contain" alt="Aurotek Logo">
+            <button type="button" onclick="closeMobileSidebar()" aria-label="Close navigation" class="lg:hidden absolute right-0 top-0 p-1.5 rounded-lg text-slate-500 hover:bg-white/60 hover:text-emerald-950">
+                <span class="material-symbols-outlined">close</span>
+            </button>
         </div>
         
         <nav class="flex flex-col gap-1 flex-grow overflow-y-auto">
@@ -163,14 +169,17 @@
         </div>
     </aside>
 
-    <!-- Main Content Wrapper (shifted right to account for fixed sidebar) -->
-    <div class="ml-64 flex-1 flex flex-col min-h-screen w-full">
+    <!-- Main Content Wrapper (shifted right on desktop to account for fixed sidebar) -->
+    <div class="ml-0 lg:ml-64 flex-1 flex flex-col min-h-screen w-full min-w-0">
         
         <!-- Standardized Top Navigation Bar -->
-        <header class="h-16 glass-surface border-b border-white/60 flex items-center justify-between px-8 sticky top-0 z-40 shadow-[0_4px_24px_rgba(1,45,29,0.04)]">
-            <div class="flex items-center gap-6">
+        <header class="h-16 glass-surface border-b border-white/60 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30 shadow-[0_4px_24px_rgba(1,45,29,0.04)]">
+            <div class="flex items-center gap-3 lg:gap-6 min-w-0">
+                <button type="button" id="mobileMenuBtn" onclick="openMobileSidebar()" aria-label="Open navigation" class="lg:hidden p-2 -ml-1 rounded-lg text-emerald-950 hover:bg-white/60 transition-colors shrink-0">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
                 <!-- Page Title -->
-                <h2 class="font-headline font-semibold text-xl tracking-tight text-emerald-950 dark:text-emerald-50 capitalize">
+                <h2 class="font-headline font-semibold text-base sm:text-xl tracking-tight text-emerald-950 dark:text-emerald-50 capitalize truncate">
                     @yield('title', 'Aurotek Dashboard')
                 </h2>
                 
@@ -182,7 +191,7 @@
             </div>
             
             <!-- Header Right Controls -->
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
                 <button onclick="window.location.href='/notification-center'" class="p-2 text-slate-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20 transition-colors rounded-full cursor-pointer relative">
                     <span class="material-symbols-outlined" data-icon="notifications">notifications</span>
                     @if(\Illuminate\Support\Facades\Auth::check() && in_array(strtolower(\Illuminate\Support\Facades\Auth::user()->role), ['technician', 'staff']))
@@ -193,7 +202,7 @@
                     <span class="material-symbols-outlined" data-icon="settings">settings</span>
                 </button>
                 
-                <div class="flex items-center gap-3 ml-2 pl-4 border-l border-slate-200/50">
+                <div class="flex items-center gap-3 ml-1 sm:ml-2 pl-2 sm:pl-4 border-l border-slate-200/50">
                     <div class="text-right hidden sm:block">
                         <p class="text-xs font-bold text-emerald-950 capitalize">{{ \Illuminate\Support\Facades\Auth::check() ? \Illuminate\Support\Facades\Auth::user()->username : 'Guest User' }}</p>
                         <p class="text-[10px] text-slate-500 capitalize">{{ \App\Models\User::activeRole() ?: 'Role' }}</p>
@@ -206,13 +215,23 @@
         </header>
 
         <!-- Main View Content -->
-        <main class="flex-1 p-8 bg-transparent">
+        <main class="flex-1 p-3 sm:p-5 lg:p-8 bg-transparent">
             @yield('content')
         </main>
     </div>
 
-    <!-- Small script to handle the dynamic dashboard link -->
+    <!-- Small script to handle the dynamic dashboard link and mobile drawer -->
     <script>
+        window.openMobileSidebar = function() {
+            document.getElementById('appSidebar')?.classList.remove('-translate-x-full');
+            document.getElementById('mobileSidebarBackdrop')?.classList.remove('hidden');
+        };
+
+        window.closeMobileSidebar = function() {
+            document.getElementById('appSidebar')?.classList.add('-translate-x-full');
+            document.getElementById('mobileSidebarBackdrop')?.classList.add('hidden');
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             const serverRole = document.querySelector('meta[name="user-role"]')?.getAttribute('content');
             const role = serverRole || localStorage.getItem('userRole') || 'admin';
@@ -220,6 +239,13 @@
             if (dashboardLink) {
                 dashboardLink.href = '/' + role;
             }
+            document.querySelectorAll('#appSidebar nav a').forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth < 1024) {
+                        window.closeMobileSidebar();
+                    }
+                });
+            });
         });
     </script>
 </body>

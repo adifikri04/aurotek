@@ -3,7 +3,7 @@
 @section('title', 'Staff Dashboard')
 
 @section('content')
-<div class="p-12 max-w-7xl mx-auto">
+<div class="p-2 sm:p-6 md:p-12 max-w-7xl mx-auto">
 <!-- Hero Section -->
 <div class="flex flex-col md:flex-row md:items-center justify-between gap-8 mb-12">
 <div class="space-y-2">
@@ -15,7 +15,7 @@
 <p class="text-on-surface-variant max-w-lg">Real-time status of northern wing properties and maintenance cycles.</p>
 </div>
 <!-- Highly Prominent Submit Button -->
-<button onclick="window.location.href='/submit-request'" class="shine-effect aurora-gradient text-on-primary px-10 py-5 rounded-xl font-bold flex items-center gap-4 shadow-xl shadow-emerald-900/20 hover:scale-[1.02] active:scale-95 transition-all group">
+<button onclick="window.location.href='/submit-request'" class="shine-effect aurora-gradient text-on-primary px-6 py-4 md:px-10 md:py-5 rounded-xl font-bold flex items-center gap-4 shadow-xl shadow-emerald-900/20 hover:scale-[1.02] active:scale-95 transition-all group">
 <div class="bg-white/20 p-2 rounded-lg group-hover:bg-white/30 transition-colors">
 <span class="material-symbols-outlined text-2xl">add_box</span>
 </div>
@@ -29,7 +29,7 @@
 <!-- Main Dashboard Column -->
 <div class="col-span-12 lg:col-span-8 space-y-8">
 <!-- Bento Grid Dashboard -->
-<div class="grid grid-cols-2 gap-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
 <!-- System Status Card -->
 <div class="col-span-2 lg:col-span-1 bg-surface-container-lowest p-8 rounded-2xl border border-outline-variant/10 shadow-sm flex flex-col justify-between min-h-[220px] hover:border-emerald-200 transition-colors">
 <div class="flex justify-between items-start">

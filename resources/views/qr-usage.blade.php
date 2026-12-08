@@ -3,8 +3,8 @@
 @section('title', 'QR Usage Logger')
 
 @section('content')
-<div class="p-4 md:p-8 max-w-2xl mx-auto space-y-6">
-    <div class="flex items-center justify-between gap-4">
+<div class="p-2 sm:p-4 md:p-8 max-w-2xl mx-auto space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant font-bold">QR Quick Usage</span>
             <h3 class="font-headline text-2xl md:text-3xl font-extrabold tracking-tight text-primary mt-1">{{ $equipment->name }}</h3>
@@ -55,12 +55,12 @@
             : ($percent >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
     @endphp
     <div class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-container-high shadow-sm space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Current Usage</span>
-                <p id="qrUsageNumbers" class="text-3xl font-extrabold text-emerald-950 mt-1">{{ $equipment->usage_count }} / {{ $equipment->max_usage_limit }}</p>
+                <p id="qrUsageNumbers" class="text-2xl sm:text-3xl font-extrabold text-emerald-950 mt-1 whitespace-nowrap">{{ $equipment->usage_count }} / {{ $equipment->max_usage_limit }}</p>
             </div>
-            <span id="qrStatusBadge" class="px-3 py-1 {{ $equipment->status === 'Maintenance Required' ? 'bg-error text-white' : 'bg-primary-fixed text-on-primary-fixed' }} text-xs font-black uppercase tracking-wider rounded-full">
+            <span id="qrStatusBadge" class="px-3 py-1 {{ $equipment->status === 'Maintenance Required' ? 'bg-error text-white' : 'bg-primary-fixed text-on-primary-fixed' }} text-xs font-black uppercase tracking-wider rounded-full shrink-0">
                 {{ $equipment->status }}
             </span>
         </div>
@@ -72,14 +72,14 @@
         <!-- 1-Tap Quick Actions -->
         <div class="space-y-3 pt-2">
             <span class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant">Quick Log</span>
-            <div class="grid grid-cols-3 gap-3">
-                <button type="button" onclick="submitQrUsage(1)" class="qr-log-btn py-3.5 aurora-gradient text-white font-bold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition-all text-sm">
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <button type="button" onclick="submitQrUsage(1)" class="qr-log-btn py-3.5 px-2 aurora-gradient text-white font-bold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition-all text-xs sm:text-sm whitespace-nowrap">
                     +1 Use
                 </button>
-                <button type="button" onclick="submitQrUsage(2)" class="qr-log-btn py-3.5 bg-surface-container-low border border-outline-variant/50 text-emerald-950 font-bold rounded-xl hover:bg-primary/10 active:scale-95 transition-all text-sm">
+                <button type="button" onclick="submitQrUsage(2)" class="qr-log-btn py-3.5 px-2 bg-surface-container-low border border-outline-variant/50 text-emerald-950 font-bold rounded-xl hover:bg-primary/10 active:scale-95 transition-all text-xs sm:text-sm whitespace-nowrap">
                     +2 Uses
                 </button>
-                <button type="button" onclick="submitQrUsage(5)" class="qr-log-btn py-3.5 bg-surface-container-low border border-outline-variant/50 text-emerald-950 font-bold rounded-xl hover:bg-primary/10 active:scale-95 transition-all text-sm">
+                <button type="button" onclick="submitQrUsage(5)" class="qr-log-btn py-3.5 px-2 bg-surface-container-low border border-outline-variant/50 text-emerald-950 font-bold rounded-xl hover:bg-primary/10 active:scale-95 transition-all text-xs sm:text-sm whitespace-nowrap">
                     +5 Uses
                 </button>
             </div>

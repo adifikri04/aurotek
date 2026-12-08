@@ -3,14 +3,14 @@
 @section('title', 'Admin Dashboard')
 
 @section('content')
-<div class="p-8 space-y-10">
+<div class="p-2 sm:p-4 md:p-8 space-y-6 md:space-y-10">
 <!-- Hero / Welcome Header -->
-<div class="flex items-end justify-between">
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
 <div>
 <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant font-bold">Maintenance Dashboard</span>
 <h3 class="font-headline text-4xl font-extrabold tracking-tight text-primary mt-1">Hello, Admin</h3>
 </div>
-<div class="flex gap-3">
+<div class="flex flex-wrap gap-3">
 <button onclick="window.location.href='/monthly-report'" class="px-5 py-2.5 bg-surface-container-highest border border-outline-variant text-on-surface font-bold rounded-md flex items-center gap-2 hover:bg-surface-container-high transition-all active:scale-95">
 <span class="material-symbols-outlined text-sm">download</span>
                         Export Reports
@@ -67,7 +67,7 @@
 </div>
 </div>
 <!-- Quick Actions Panel -->
-<section class="bg-emerald-950 p-8 rounded-2xl text-white">
+<section class="bg-emerald-950 p-5 md:p-8 rounded-2xl text-white">
 <div class="flex items-center gap-3 mb-6">
 <span class="material-symbols-outlined text-primary-fixed">bolt</span>
 <h5 class="font-headline font-extrabold text-xl">Quick Actions</h5>

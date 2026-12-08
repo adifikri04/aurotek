@@ -129,7 +129,7 @@
 
 <!-- Maintain Request Modal -->
 <div id="maintainRequestModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-surface-container-lowest rounded-2xl w-full max-w-xl shadow-2xl border border-surface-container-high overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div class="bg-surface-container-lowest rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl border border-surface-container-high animate-in fade-in zoom-in-95 duration-150">
         <div class="px-6 py-4 border-b border-surface-container-high flex justify-between items-center bg-surface-container-low/50">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-emerald-700">build_circle</span>

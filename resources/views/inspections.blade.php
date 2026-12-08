@@ -3,7 +3,7 @@
 @section('title', 'External Inspection')
 
 @section('content')
-<div class="p-8 space-y-8">
+<div class="p-2 sm:p-4 md:p-8 space-y-6 md:space-y-8">
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -74,7 +74,7 @@
 
 <!-- Record Annual Inspection Modal -->
 <div id="inspectionModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-surface-container-lowest rounded-2xl w-full max-w-lg shadow-2xl border border-surface-container-high overflow-hidden">
+    <div class="bg-surface-container-lowest rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-surface-container-high">
         <div class="px-6 py-4 border-b border-surface-container-high flex justify-between items-center bg-surface-container-low/50">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-emerald-700">workspace_premium</span>

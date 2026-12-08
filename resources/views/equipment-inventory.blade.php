@@ -3,7 +3,7 @@
 @section('title', 'Equipment Inventory')
 
 @section('content')
-<div class="p-8 space-y-8">
+<div class="p-2 sm:p-4 md:p-8 space-y-6 md:space-y-8">
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant font-bold">Inventory Management</span>
@@ -43,8 +43,8 @@
                 </div>
             </div>
             <!-- Add/Edit Equipment Modal -->
-            <div id="equipmentModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
-                <div class="bg-surface-container-lowest rounded-2xl w-full max-w-lg shadow-2xl border border-surface-container-high overflow-hidden">
+            <div id="equipmentModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+                <div class="bg-surface-container-lowest rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-surface-container-high">
                     <div class="px-6 py-4 border-b border-surface-container-high flex justify-between items-center bg-surface-container-low/50">
                         <h3 class="font-headline font-bold text-xl text-emerald-950" id="modalTitle">Add New Equipment</h3>
                         <button type="button" onclick="closeEquipmentModal()" class="text-slate-400 hover:text-error transition-colors">
@@ -59,7 +59,7 @@
                             <input type="text" id="eq_name" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20">
                         </div>
                         
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Category</label>
                                 <select id="eq_category" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20">
@@ -84,7 +84,7 @@
                             </div>
                         </div>
                         
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Serial No. / No. Siri <span class="text-slate-400 font-normal normal-case">(Optional)</span></label>
                                 <input type="text" id="eq_serial" class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20" placeholder="e.g. HLM-001">
@@ -95,7 +95,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Max Usage Limit</label>
                                 <input type="number" id="eq_limit" min="1" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20">

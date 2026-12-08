@@ -3,7 +3,7 @@
 @section('title', 'Usage Tracking')
 
 @section('content')
-<div class="p-8 space-y-8">
+<div class="p-2 sm:p-4 md:p-8 space-y-6 md:space-y-8">
                 <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
                         <span class="font-label text-xs uppercase tracking-widest text-on-surface-variant font-bold">Usage Monitoring</span>
