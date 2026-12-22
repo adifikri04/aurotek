@@ -150,6 +150,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (preselectedEqId) {
                         equipmentDropdown.value = preselectedEqId;
                     }
+
+                    const preselectedPriority = new URLSearchParams(window.location.search).get('priority');
+                    if (preselectedPriority) {
+                        document.querySelectorAll('input[name="priority"]').forEach(radio => {
+                            if ((radio.value || '').trim().toLowerCase() === preselectedPriority.trim().toLowerCase()) {
+                                radio.checked = true;
+                            }
+                        });
+                    }
                 }
             })
             .catch(err => console.error("Error fetching equipment:", err));
@@ -209,11 +218,138 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // 4. Manage Requests Page Handling
+    let currentMreqFilter = 'all';
+    let currentMreqSort = 'date_desc';
+
+    window.filterRequestsTable = function(statusVal) {
+        currentMreqFilter = statusVal || 'all';
+        renderRequestsTable();
+    };
+
+    window.sortRequestsTable = function(sortVal) {
+        currentMreqSort = sortVal || 'date_desc';
+        renderRequestsTable();
+    };
+
+    function renderRequestsTable() {
+        const requestsTableBody = document.getElementById('requestsTableBody');
+        if (!requestsTableBody) return;
+
+        const canMaintain = getCurrentUserRole() === 'technician';
+        const colCount = canMaintain ? 7 : 6;
+
+        let rows = (cachedRequests || []).filter(req => {
+            if (currentMreqFilter === 'all') return true;
+            if (currentMreqFilter === 'Completed') {
+                return req.status === 'Completed' || req.status === 'Resolved';
+            }
+            return req.status === currentMreqFilter;
+        });
+
+        if (rows.length === 0) {
+            const emptyMsg = (cachedRequests || []).length === 0
+                ? 'No active maintenance requests.'
+                : 'No maintenance requests match the selected filter.';
+            requestsTableBody.innerHTML = `<tr><td colspan="${colCount}" class="px-6 py-5 text-center text-slate-500 font-medium">${emptyMsg}</td></tr>`;
+            return;
+        }
+
+        const priorityWeights = { 'critical': 4, 'high': 3, 'medium': 2, 'low': 1 };
+        const statusWeights = { 'pending': 1, 'in progress': 2, 'waiting for parts': 3, 'completed': 4, 'resolved': 4 };
+
+        rows = [...rows].sort((a, b) => {
+            const pA = priorityWeights[(a.priority || 'medium').toLowerCase()] || 0;
+            const pB = priorityWeights[(b.priority || 'medium').toLowerCase()] || 0;
+            const sA = statusWeights[(a.status || '').toLowerCase()] || 99;
+            const sB = statusWeights[(b.status || '').toLowerCase()] || 99;
+            const dateA = parseServerDate(a.created_at)?.getTime() || 0;
+            const dateB = parseServerDate(b.created_at)?.getTime() || 0;
+            const idA = Number(a.request_id) || 0;
+            const idB = Number(b.request_id) || 0;
+
+            if (currentMreqSort === 'priority_desc') {
+                return pB !== pA ? pB - pA : (dateB !== dateA ? dateB - dateA : idB - idA);
+            }
+            if (currentMreqSort === 'priority_asc') {
+                return pA !== pB ? pA - pB : (dateB !== dateA ? dateB - dateA : idB - idA);
+            }
+            if (currentMreqSort === 'date_asc') {
+                return dateA !== dateB ? dateA - dateB : idA - idB;
+            }
+            if (currentMreqSort === 'status') {
+                return sA !== sB ? sA - sB : (pB !== pA ? pB - pA : dateB - dateA);
+            }
+            return dateB !== dateA ? dateB - dateA : idB - idA;
+        });
+
+        let html = '';
+        rows.forEach(req => {
+            const parsedDate = parseServerDate(req.created_at);
+            const date = parsedDate ? parsedDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Recent';
+            const time = parsedDate ? parsedDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+            let statusHtml = '';
+            if (req.status === 'Pending') {
+                statusHtml = `<span class="px-3 py-1 bg-surface-container-high text-on-surface text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Pending</span>`;
+            } else if (req.status === 'In Progress') {
+                statusHtml = `<span class="px-3 py-1 bg-secondary-fixed text-on-secondary-fixed text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>In Progress</span>`;
+            } else if (req.status === 'Waiting for Parts') {
+                statusHtml = `<span class="px-3 py-1 bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Waiting for Parts</span>`;
+            } else {
+                statusHtml = `<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Completed</span>`;
+            }
+
+            const icon = getEquipmentCategoryIcon(req.equipment_category, 'build');
+
+            html += `
+            <tr class="hover:bg-emerald-50/30 transition-colors group">
+                <td class="px-6 py-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-100/50 flex items-center justify-center text-emerald-700">
+                            <span class="material-symbols-outlined text-[20px]">${icon}</span>
+                        </div>
+                        <span class="font-bold text-sm text-emerald-950 font-mono tracking-tight">REQ-${String(req.request_id).padStart(4, '0')}</span>
+                    </div>
+                </td>
+                <td class="px-6 py-5">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(req.equipment_name || 'Equipment')}</span>
+                        <span class="text-[11px] font-bold text-slate-400 tracking-wider uppercase mt-0.5"><span class="material-symbols-outlined text-[12px] align-text-bottom mr-0.5">location_on</span>${escapeHtml(req.geographical_area || 'Facility')}</span>
+                    </div>
+                </td>
+                <td class="px-6 py-5">
+                    <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/60">${escapeHtml(req.equipment_category || 'General')}</span>
+                </td>
+                <td class="px-6 py-5">
+                    ${window.getPriorityBadge(req.priority)}
+                </td>
+                <td class="px-6 py-5">${statusHtml}</td>
+                <td class="px-6 py-5">
+                    <div class="flex flex-col text-xs font-bold text-slate-500">
+                        <span class="flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[14px]">calendar_today</span>
+                            ${date}
+                        </span>
+                        ${time ? `<span class="text-[11px] font-medium text-slate-400 ml-5">${time}</span>` : ''}
+                    </div>
+                </td>
+                ${canMaintain ? `
+                <td class="px-6 py-5 text-right">
+                    <button onclick="openMaintainModal(${req.request_id})" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ml-auto">
+                        <span class="material-symbols-outlined text-[15px]">build</span>
+                        Maintain
+                    </button>
+                </td>` : ''}
+            </tr>
+            `;
+        });
+        requestsTableBody.innerHTML = html;
+    }
+
     window.loadRequestsTable = function() {
         const requestsTableBody = document.getElementById('requestsTableBody');
         if (!requestsTableBody) return;
 
-        fetch('/api/manage-requests')
+        fetch('/api/manage-requests', { cache: 'no-store', headers: { 'Accept': 'application/json' } })
             .then(res => res.json())
             .then(result => {
                 if(result.status === 'success') {
@@ -234,69 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const elC = document.getElementById('mreqCompletedCount');
                     if (elC) elC.innerText = cCount;
 
-                    const canMaintain = getCurrentUserRole() === 'technician';
-
-                    if (result.data.length === 0) {
-                        requestsTableBody.innerHTML = `<tr><td colspan="${canMaintain ? 7 : 6}" class="px-6 py-5 text-center text-slate-500 font-medium">No active maintenance requests.</td></tr>`;
-                        return;
-                    }
-                    
-                    let html = '';
-                    result.data.forEach(req => {
-                        const date = new Date(req.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-                        let statusHtml = '';
-                        if (req.status === 'Pending') {
-                            statusHtml = `<span class="px-3 py-1 bg-surface-container-high text-on-surface text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Pending</span>`;
-                        } else if (req.status === 'In Progress') {
-                            statusHtml = `<span class="px-3 py-1 bg-secondary-fixed text-on-secondary-fixed text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>In Progress</span>`;
-                        } else if (req.status === 'Waiting for Parts') {
-                            statusHtml = `<span class="px-3 py-1 bg-amber-100 text-amber-900 text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Waiting for Parts</span>`;
-                        } else {
-                            statusHtml = `<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed text-[10px] font-black uppercase tracking-wider rounded-full flex items-center gap-1 w-max"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Completed</span>`;
-                        }
-
-                        const icon = getEquipmentCategoryIcon(req.equipment_category, 'build');
-                        
-                        html += `
-                        <tr class="hover:bg-emerald-50/30 transition-colors group">
-                            <td class="px-6 py-5">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-lg bg-emerald-100/50 flex items-center justify-center text-emerald-700">
-                                        <span class="material-symbols-outlined text-[20px]">${icon}</span>
-                                    </div>
-                                    <span class="font-bold text-sm text-emerald-950 font-mono tracking-tight">REQ-${String(req.request_id).padStart(4, '0')}</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-5">
-                                <div class="flex flex-col">
-                                    <span class="text-sm font-bold text-slate-800">${escapeHtml(req.equipment_name || 'Equipment')}</span>
-                                    <span class="text-[11px] font-bold text-slate-400 tracking-wider uppercase mt-0.5"><span class="material-symbols-outlined text-[12px] align-text-bottom mr-0.5">location_on</span>${escapeHtml(req.geographical_area || 'Facility')}</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-5">
-                                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/60">${escapeHtml(req.equipment_category || 'General')}</span>
-                            </td>
-                            <td class="px-6 py-5">
-                                ${window.getPriorityBadge(req.priority)}
-                            </td>
-                            <td class="px-6 py-5">${statusHtml}</td>
-                            <td class="px-6 py-5">
-                                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                                    <span class="material-symbols-outlined text-[14px]">calendar_today</span>
-                                    ${date}
-                                </div>
-                            </td>
-                            ${canMaintain ? `
-                            <td class="px-6 py-5 text-right">
-                                <button onclick="openMaintainModal(${req.request_id})" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-md text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 ml-auto">
-                                    <span class="material-symbols-outlined text-[15px]">build</span>
-                                    Maintain
-                                </button>
-                            </td>` : ''}
-                        </tr>
-                        `;
-                    });
-                    requestsTableBody.innerHTML = html;
+                    renderRequestsTable();
                 }
             })
             .catch(err => console.error("Error fetching requests:", err));
@@ -833,16 +907,30 @@ window.deleteUser = async function(id) {
 // ==========================================
 let currentTechFilter = 'active';
 
+function parseServerDate(dateStr) {
+    if (!dateStr) return null;
+    const raw = String(dateStr).trim();
+    if (!raw) return null;
+
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(raw)) {
+        const normalized = raw.replace(' ', 'T').replace(/(\.\d{3})\d+$/, '$1') + 'Z';
+        return new Date(normalized);
+    }
+
+    return new Date(raw);
+}
+
 function getTimeAgo(dateStr) {
-    if (!dateStr) return 'Recently';
-    const date = new Date(dateStr);
+    const date = parseServerDate(dateStr);
+    if (!date || Number.isNaN(date.getTime())) return 'Recently';
     const now = new Date();
-    const diffMs = now - date;
+    const diffMs = Math.max(0, now - date);
     const diffMins = Math.floor(diffMs / 60000);
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMins < 60) return `${Math.max(1, diffMins)}m ago`;
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     return `${diffDays}d ago`;
 }
@@ -880,7 +968,7 @@ window.loadTechnicianTasks = function(filter = 'active') {
         }
     });
 
-    fetch('/api/manage-requests')
+    fetch('/api/manage-requests', { cache: 'no-store', headers: { 'Accept': 'application/json' } })
         .then(res => res.json())
         .then(result => {
             if (result.status === 'success') {
@@ -929,7 +1017,9 @@ function renderTechnicianQueue(requests, filter) {
     } else if (filter === 'pending') {
         filtered = requests.filter(r => r.status === 'Pending');
     } else if (filter === 'in_progress') {
-        filtered = requests.filter(r => r.status === 'In Progress' || r.status === 'Waiting for Parts');
+        filtered = requests.filter(r => r.status === 'In Progress');
+    } else if (filter === 'waiting_for_parts') {
+        filtered = requests.filter(r => r.status === 'Waiting for Parts');
     } else if (filter === 'completed') {
         filtered = requests.filter(r => r.status === 'Completed' || r.status === 'Resolved');
     }
@@ -947,22 +1037,29 @@ function renderTechnicianQueue(requests, filter) {
 
     // Sort according to currentTechSort
     const priorityWeights = { 'critical': 4, 'high': 3, 'medium': 2, 'low': 1 };
+    const statusWeights = { 'pending': 1, 'in progress': 2, 'waiting for parts': 3, 'completed': 4, 'resolved': 4 };
     filtered = [...filtered].sort((a, b) => {
         const pA = priorityWeights[(a.priority || 'medium').toLowerCase()] || 0;
         const pB = priorityWeights[(b.priority || 'medium').toLowerCase()] || 0;
-        const dateA = new Date(a.created_at).getTime();
-        const dateB = new Date(b.created_at).getTime();
+        const sA = statusWeights[(a.status || '').toLowerCase()] || 99;
+        const sB = statusWeights[(b.status || '').toLowerCase()] || 99;
+        const dateA = parseServerDate(a.created_at)?.getTime() || 0;
+        const dateB = parseServerDate(b.created_at)?.getTime() || 0;
+        const idA = Number(a.request_id) || 0;
+        const idB = Number(b.request_id) || 0;
 
         if (currentTechSort === 'priority_desc') {
             if (pB !== pA) return pB - pA;
-            return dateB - dateA;
+            return dateB !== dateA ? dateB - dateA : idB - idA;
         } else if (currentTechSort === 'priority_asc') {
             if (pA !== pB) return pA - pB;
-            return dateB - dateA;
+            return dateB !== dateA ? dateB - dateA : idB - idA;
         } else if (currentTechSort === 'date_asc') {
-            return dateA - dateB;
+            return dateA !== dateB ? dateA - dateB : idA - idB;
+        } else if (currentTechSort === 'status') {
+            return sA !== sB ? sA - sB : (pB !== pA ? pB - pA : dateB - dateA);
         } else {
-            return dateB - dateA;
+            return dateB !== dateA ? dateB - dateA : idB - idA;
         }
     });
 
@@ -1005,7 +1102,7 @@ function renderTechnicianQueue(requests, filter) {
         let actionButtons = '';
         if (req.status === 'Pending') {
             actionButtons = `
-                <button onclick="quickUpdateStatus(${req.request_id}, 'In Progress')" class="aurora-gradient text-white px-5 py-2.5 rounded-md font-bold text-xs shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap flex items-center justify-center gap-1.5">
+                <button onclick="quickUpdateStatus(${req.request_id}, 'In Progress', this)" class="aurora-gradient text-white px-5 py-2.5 rounded-md font-bold text-xs shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">play_arrow</span>
                     <span>Start Repair</span>
                 </button>
@@ -1020,7 +1117,7 @@ function renderTechnicianQueue(requests, filter) {
                     <span class="material-symbols-outlined text-base">check_circle</span>
                     <span>Complete & Certify</span>
                 </button>
-                <button onclick="quickUpdateStatus(${req.request_id}, 'Waiting for Parts')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-4 py-2.5 rounded-md font-bold text-xs transition-colors flex items-center justify-center gap-1">
+                <button onclick="quickUpdateStatus(${req.request_id}, 'Waiting for Parts', this)" class="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-4 py-2.5 rounded-md font-bold text-xs transition-colors flex items-center justify-center gap-1">
                     <span class="material-symbols-outlined text-sm">inventory_2</span>
                     <span>Waiting for Parts</span>
                 </button>
@@ -1031,7 +1128,7 @@ function renderTechnicianQueue(requests, filter) {
             `;
         } else if (req.status === 'Waiting for Parts') {
             actionButtons = `
-                <button onclick="quickUpdateStatus(${req.request_id}, 'In Progress')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-md font-bold text-xs shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap flex items-center justify-center gap-1.5">
+                <button onclick="quickUpdateStatus(${req.request_id}, 'In Progress', this)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-md font-bold text-xs shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap flex items-center justify-center gap-1.5">
                     <span class="material-symbols-outlined text-base">play_arrow</span>
                     <span>Parts Arrived / Resume</span>
                 </button>
@@ -1159,28 +1256,133 @@ window.closeMaintainModal = function() {
     if (modal) modal.classList.add('hidden');
 };
 
-window.quickUpdateStatus = async function(requestId, newStatus) {
+function showTechActionBanner(message, isError = false) {
+    const queueContainer = document.getElementById('technicianTaskQueue');
+    if (!queueContainer || !queueContainer.parentElement) return;
+
+    let banner = document.getElementById('techActionFeedbackBanner');
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'techActionFeedbackBanner';
+        queueContainer.parentElement.insertBefore(banner, queueContainer);
+    }
+
+    banner.className = isError
+        ? 'rounded-xl p-3.5 text-xs font-bold bg-error-container text-on-error-container border border-error/30 flex items-center justify-between gap-2 shadow-xs'
+        : 'rounded-xl p-3.5 text-xs font-bold bg-primary-fixed text-on-primary-fixed border border-primary/20 flex items-center justify-between gap-2 shadow-xs';
+    banner.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" onclick="this.parentElement.classList.add('hidden')" class="opacity-70 hover:opacity-100">&times;</button>`;
+    banner.classList.remove('hidden');
+}
+
+window.quickUpdateStatus = async function(requestId, newStatus, btnEl = null) {
+    const originalHtml = btnEl ? btnEl.innerHTML : null;
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add('opacity-75', 'cursor-wait');
+        btnEl.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">refresh</span><span>Updating...</span>';
+    }
+
     try {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const res = await fetch(`/api/requests/${requestId}/status`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfToken
             },
             body: JSON.stringify({ status: newStatus })
         });
         const result = await res.json();
         if (result.status === 'success') {
+            const reqCode = 'REQ-' + String(requestId).padStart(4, '0');
+            showTechActionBanner(`${reqCode} updated to "${newStatus}".`);
             if (window.loadTechnicianTasks) window.loadTechnicianTasks(currentTechFilter);
             if (window.loadRequestsTable) window.loadRequestsTable();
+            if (window.refreshNotificationBadge) window.refreshNotificationBadge();
         } else {
+            showTechActionBanner(result.message || 'Error updating status.', true);
             alert(result.message || 'Error updating status');
         }
     } catch (err) {
         console.error('Failed quick update:', err);
+        showTechActionBanner('Network or server error while updating status.', true);
+        alert('Failed to update ticket status. Please check your connection or login session.');
+    } finally {
+        if (btnEl && document.body.contains(btnEl) && originalHtml !== null) {
+            btnEl.disabled = false;
+            btnEl.classList.remove('opacity-75', 'cursor-wait');
+            btnEl.innerHTML = originalHtml;
+        }
     }
 };
+
+let cachedHistory = [];
+let currentHistorySort = 'time_desc';
+
+window.sortMaintenanceHistory = function(sortVal) {
+    currentHistorySort = sortVal || 'time_desc';
+    renderMaintenanceHistory();
+};
+
+function renderMaintenanceHistory() {
+    const tbody = document.getElementById('historyTableBody');
+    if (!tbody) return;
+
+    if (!cachedHistory || cachedHistory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 font-medium">No completed maintenance records yet. Resolved tickets will be logged here automatically.</td></tr>';
+        return;
+    }
+
+    const sorted = [...cachedHistory].sort((a, b) => {
+        const tA = parseServerDate(a.completed_at || a.created_at)?.getTime() || 0;
+        const tB = parseServerDate(b.completed_at || b.created_at)?.getTime() || 0;
+        const idA = Number(a.request_id) || 0;
+        const idB = Number(b.request_id) || 0;
+
+        if (currentHistorySort === 'time_asc') {
+            return tA !== tB ? tA - tB : idA - idB;
+        }
+        return tB !== tA ? tB - tA : idB - idA;
+    });
+
+    let html = '';
+    sorted.forEach(item => {
+        const completedObj = parseServerDate(item.completed_at);
+        const date = completedObj ? completedObj.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Recently';
+        const time = completedObj ? completedObj.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+        html += `
+            <tr class="hover:bg-slate-50/50 transition-colors">
+                <td class="px-6 py-5 font-bold text-sm text-emerald-950 font-mono">#REQ-${String(item.request_id).padStart(4, '0')}</td>
+                <td class="px-6 py-5">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(item.equipment_name || 'Equipment')}</span>
+                        <span class="text-xs text-slate-400 flex items-center gap-1 mt-0.5"><span class="material-symbols-outlined text-[12px]">location_on</span>${escapeHtml(item.geographical_area || 'Facility')}</span>
+                    </div>
+                </td>
+                <td class="px-6 py-5">
+                    <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">${escapeHtml(item.equipment_category || 'General')}</span>
+                </td>
+                <td class="px-6 py-5 text-sm text-slate-600 font-medium">
+                    <div>${date}</div>
+                    ${time ? `<div class="text-[11px] text-slate-400">${time}</div>` : ''}
+                </td>
+                <td class="px-6 py-5">
+                    <span class="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded font-semibold text-xs border border-emerald-200/60 inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[13px]">engineering</span>
+                        ${escapeHtml(item.technician_username || 'Lead Technician')}
+                    </span>
+                </td>
+                <td class="px-6 py-5 text-right">
+                    <button onclick="viewHistoryLog('${escapeHtml(item.equipment_name)}', '${escapeHtml(item.technician_notes || 'Routine maintenance and inspection completed. All operating specifications certified.')}', '${escapeHtml(item.technician_username || 'Lead Technician')}', '${date}', '${escapeHtml(item.equipment_category)}', '${escapeHtml(item.geographical_area)}', '${escapeHtml(item.proof_path || '')}', '${escapeHtml(item.proof_name || '')}')" class="text-emerald-700 hover:text-emerald-900 font-bold text-xs hover:underline inline-flex items-center gap-1 ml-auto">
+                        <span class="material-symbols-outlined text-[14px]">article</span> View Certification
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    tbody.innerHTML = html;
+}
 
 window.loadMaintenanceHistory = function() {
     const tbody = document.getElementById('historyTableBody');
@@ -1190,42 +1392,8 @@ window.loadMaintenanceHistory = function() {
         .then(res => res.json())
         .then(result => {
             if (result.status === 'success') {
-                if (result.data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 font-medium">No completed maintenance records yet. Resolved tickets will be logged here automatically.</td></tr>';
-                    return;
-                }
-
-                let html = '';
-                result.data.forEach(item => {
-                    const date = item.completed_at ? new Date(item.completed_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Recently';
-                    html += `
-                        <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-5 font-bold text-sm text-emerald-950 font-mono">#REQ-${String(item.request_id).padStart(4, '0')}</td>
-                            <td class="px-6 py-5">
-                                <div class="flex flex-col">
-                                    <span class="text-sm font-bold text-slate-800">${escapeHtml(item.equipment_name || 'Equipment')}</span>
-                                    <span class="text-xs text-slate-400 flex items-center gap-1 mt-0.5"><span class="material-symbols-outlined text-[12px]">location_on</span>${escapeHtml(item.geographical_area || 'Facility')}</span>
-                                </div>
-                            </td>
-                            <td class="px-6 py-5">
-                                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded border border-slate-200">${escapeHtml(item.equipment_category || 'General')}</span>
-                            </td>
-                            <td class="px-6 py-5 text-sm text-slate-600 font-medium">${date}</td>
-                            <td class="px-6 py-5">
-                                <span class="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded font-semibold text-xs border border-emerald-200/60 inline-flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[13px]">engineering</span>
-                                    ${escapeHtml(item.technician_username || 'Lead Technician')}
-                                </span>
-                            </td>
-                            <td class="px-6 py-5 text-right">
-                                <button onclick="viewHistoryLog('${escapeHtml(item.equipment_name)}', '${escapeHtml(item.technician_notes || 'Routine maintenance and inspection completed. All operating specifications certified.')}', '${escapeHtml(item.technician_username || 'Lead Technician')}', '${date}', '${escapeHtml(item.equipment_category)}', '${escapeHtml(item.geographical_area)}', '${escapeHtml(item.proof_path || '')}', '${escapeHtml(item.proof_name || '')}')" class="text-emerald-700 hover:text-emerald-900 font-bold text-xs hover:underline inline-flex items-center gap-1 ml-auto">
-                                    <span class="material-symbols-outlined text-[14px]">article</span> View Certification
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                });
-                tbody.innerHTML = html;
+                cachedHistory = result.data || [];
+                renderMaintenanceHistory();
             }
         })
         .catch(err => console.error('Error fetching history:', err));
@@ -1333,4 +1501,229 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('historyTableBody')) {
         window.loadMaintenanceHistory();
     }
+
+    // Auto-init Notification Badge & Notification Center
+    if (getCurrentUserRole()) {
+        window.refreshNotificationBadge();
+        setInterval(() => {
+            window.refreshNotificationBadge();
+            if (document.getElementById('notificationsContainer')) {
+                window.loadNotifications(currentNotiFilter);
+            }
+        }, 5000);
+    }
+
+    if (document.getElementById('notificationsContainer')) {
+        window.loadNotifications('all');
+    }
 });
+
+// ==========================================
+// 7. Notification Center & Unread Badge
+// ==========================================
+let currentNotiFilter = 'all';
+let currentNotiSort = 'time_desc';
+let cachedNotifications = [];
+
+window.sortNotifications = function(sortVal) {
+    currentNotiSort = sortVal || 'time_desc';
+    renderNotifications();
+};
+
+function renderNotifications() {
+    const container = document.getElementById('notificationsContainer');
+    if (!container) return;
+
+    if (!cachedNotifications || cachedNotifications.length === 0) {
+        container.innerHTML = `
+            <div class="bg-surface-container-lowest p-12 rounded-xl border border-surface-container-high text-center">
+                <span class="material-symbols-outlined text-5xl text-emerald-700/50 mb-3">notifications_off</span>
+                <h4 class="font-headline font-bold text-lg text-emerald-950">${currentNotiFilter === 'unread' ? 'No unread notifications' : 'No notifications yet'}</h4>
+                <p class="text-sm text-slate-500 mt-1">${currentNotiFilter === 'unread' ? 'You are all caught up!' : 'Alerts for usage thresholds, new maintenance tickets, and repair updates will appear here.'}</p>
+            </div>
+        `;
+        return;
+    }
+
+    const sorted = [...cachedNotifications].sort((a, b) => {
+        const tA = parseServerDate(a.created_at)?.getTime() || 0;
+        const tB = parseServerDate(b.created_at)?.getTime() || 0;
+        const idA = Number(a.notification_id) || 0;
+        const idB = Number(b.notification_id) || 0;
+
+        if (currentNotiSort === 'time_asc') {
+            return tA !== tB ? tA - tB : idA - idB;
+        }
+        return tB !== tA ? tB - tA : idB - idA;
+    });
+
+    container.innerHTML = sorted.map(item => {
+        const severity = (item.severity || 'info').toLowerCase();
+        let cardTheme = 'bg-blue-50/70 border-l-4 border-blue-500';
+        let iconName = 'notifications';
+        let iconColor = 'text-blue-600';
+
+        if (severity === 'critical') {
+            cardTheme = 'bg-red-50/80 border-l-4 border-red-500';
+            iconName = 'warning';
+            iconColor = 'text-red-600';
+        } else if (severity === 'warning') {
+            cardTheme = 'bg-amber-50/80 border-l-4 border-amber-500';
+            iconName = 'assignment_late';
+            iconColor = 'text-amber-600';
+        } else if (severity === 'success') {
+            cardTheme = 'bg-emerald-50/80 border-l-4 border-emerald-600';
+            iconName = 'task_alt';
+            iconColor = 'text-emerald-700';
+        }
+
+        if (item.type === 'broadcast') {
+            iconName = 'campaign';
+        }
+
+        const isUnread = !item.is_read;
+        const timeAgo = getTimeAgo(item.created_at);
+        const safeLink = item.link ? escapeHtml(item.link) : '';
+
+        return `
+            <div class="p-5 ${cardTheme} ${isUnread ? 'ring-1 ring-primary/15 shadow-sm' : 'opacity-75'} rounded-r-xl flex flex-col sm:flex-row sm:items-start justify-between gap-4 transition-all">
+                <div class="flex items-start gap-4">
+                    <span class="material-symbols-outlined ${iconColor} mt-0.5 shrink-0">${iconName}</span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${isUnread ? '<span class="w-2 h-2 rounded-full bg-error shrink-0" title="Unread"></span>' : ''}
+                            <h4 class="font-bold text-slate-900 text-base">${escapeHtml(item.title)}</h4>
+                        </div>
+                        <p class="text-sm text-slate-700 mt-1 leading-relaxed">${escapeHtml(item.message)}</p>
+                        <span class="text-xs text-slate-500 font-semibold mt-2 block">${timeAgo}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    ${safeLink ? `<button type="button" onclick="openNotificationLink(${item.notification_id}, '${safeLink}', ${isUnread ? 'true' : 'false'})" class="px-3 py-1.5 bg-white border border-outline-variant/50 text-primary text-xs font-bold rounded-md hover:bg-primary hover:text-white transition-all shadow-xs">View</button>` : ''}
+                    ${isUnread ? `<button type="button" onclick="markNotificationRead(${item.notification_id})" class="px-3 py-1.5 bg-white/80 border border-slate-200 text-slate-600 text-xs font-bold rounded-md hover:bg-slate-100 transition-all">Mark Read</button>` : '<span class="text-[11px] font-bold text-slate-400 px-2">Read</span>'}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateUnreadBadgeUI(count) {
+    const num = Number(count) || 0;
+    const text = num > 99 ? '99+' : String(num);
+
+    const navBadge = document.getElementById('navNotificationBadge');
+    if (navBadge) {
+        navBadge.textContent = text;
+        navBadge.classList.toggle('hidden', num <= 0);
+    }
+
+    const sidebarBadge = document.getElementById('sidebarNotificationBadge');
+    if (sidebarBadge) {
+        sidebarBadge.textContent = text;
+        sidebarBadge.classList.toggle('hidden', num <= 0);
+    }
+
+    const pageUnreadBadge = document.getElementById('notiPageUnreadCount');
+    if (pageUnreadBadge) {
+        pageUnreadBadge.textContent = String(num);
+    }
+}
+
+window.refreshNotificationBadge = async function() {
+    if (!getCurrentUserRole()) return;
+
+    try {
+        const res = await fetch('/api/notifications/unread-count', {
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) return;
+        const result = await res.json();
+        if (result.status === 'success') {
+            updateUnreadBadgeUI(result.unread_count);
+        }
+    } catch (err) {
+        console.error('Error refreshing notification badge:', err);
+    }
+};
+
+window.loadNotifications = async function(filter = 'all') {
+    currentNotiFilter = filter;
+    const container = document.getElementById('notificationsContainer');
+    if (!container) return;
+
+    document.querySelectorAll('.noti-filter-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-noti-filter') === filter;
+        if (isSelected) {
+            btn.className = 'noti-filter-btn px-4 py-1.5 rounded-md text-xs font-bold bg-primary text-white shadow-sm transition-all inline-flex items-center gap-1.5';
+        } else {
+            btn.className = 'noti-filter-btn px-4 py-1.5 rounded-md text-xs font-bold text-on-surface-variant hover:text-primary transition-all inline-flex items-center gap-1.5';
+        }
+    });
+
+    try {
+        const res = await fetch('/api/notifications?filter=' + encodeURIComponent(filter), {
+            headers: { 'Accept': 'application/json' }
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+            container.innerHTML = '<div class="bg-surface-container-lowest p-8 rounded-xl border border-error/20 text-center text-error text-sm font-medium">Unable to load notifications.</div>';
+            return;
+        }
+
+        updateUnreadBadgeUI(result.unread_count);
+        cachedNotifications = result.data || [];
+        renderNotifications();
+    } catch (err) {
+        console.error('Error loading notifications:', err);
+        container.innerHTML = '<div class="bg-surface-container-lowest p-8 rounded-xl border border-error/20 text-center text-error text-sm font-medium">Error loading notifications.</div>';
+    }
+};
+
+window.markNotificationRead = async function(id) {
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch(`/api/notifications/${id}/read`, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+            updateUnreadBadgeUI(result.unread_count);
+            window.loadNotifications(currentNotiFilter);
+        }
+    } catch (err) {
+        console.error('Error marking notification read:', err);
+    }
+};
+
+window.openNotificationLink = async function(id, link, isUnread) {
+    if (isUnread) {
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            await fetch(`/api/notifications/${id}/read`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+            });
+        } catch (err) {
+            console.error(err);
+        }
+    }
+    window.location.href = link;
+};
+
+window.markAllNotificationsRead = async function() {
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch('/api/notifications/read-all', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+            updateUnreadBadgeUI(0);
+            window.loadNotifications(currentNotiFilter);
+        }
+    } catch (err) {
+        console.error('Error marking all notifications read:', err);
+    }
+};

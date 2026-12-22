@@ -16,7 +16,7 @@ class SubmitRequestCategoryTest extends TestCase
             'Equipment Details',
             'id="equipment_id"',
         ], false);
-        $response->assertSee('main.js?v=12', false);
+        $response->assertSee('main.js?v=19', false);
         $response->assertSee('value="Facility"', false);
         $response->assertDontSee('value="Electrical"', false);
     }

@@ -49,7 +49,7 @@
                 <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
                     <div>
                         <span class="text-emerald-200/70 block text-[10px] uppercase font-bold">Total Assets</span>
-                        <span class="font-bold text-white text-base">77 Tracked</span>
+                        <span class="font-bold text-white text-base">{{ $stats['total_equipment'] ?? 0 }} Tracked</span>
                     </div>
                     <div>
                         <span class="text-emerald-200/70 block text-[10px] uppercase font-bold">Fast Response</span>
@@ -101,8 +101,9 @@
                     <select id="techSortOrder" onchange="changeTechnicianSort(this.value)" class="text-xs font-bold bg-transparent border-none text-slate-700 py-0.5 pl-1 pr-6 focus:ring-0 cursor-pointer">
                         <option value="priority_desc">⚡ Priority: High to Low</option>
                         <option value="priority_asc">🔽 Priority: Low to High</option>
-                        <option value="date_desc">🕒 Date: Newest First</option>
-                        <option value="date_asc">⏳ Date: Oldest First</option>
+                        <option value="date_desc">🕒 Time: Newest First</option>
+                        <option value="date_asc">⏳ Time: Oldest First</option>
+                        <option value="status">📋 Status</option>
                     </select>
                 </div>
 
@@ -111,6 +112,7 @@
                     <button onclick="loadTechnicianTasks('active')" data-filter="active" class="tech-filter-btn px-4 py-1.5 rounded-full bg-primary text-white text-xs font-bold shadow-sm transition-all">Active Queue</button>
                     <button onclick="loadTechnicianTasks('pending')" data-filter="pending" class="tech-filter-btn px-4 py-1.5 rounded-full bg-white text-xs font-bold text-on-surface-variant hover:bg-slate-100 shadow-sm border border-outline-variant/10 transition-all">Pending</button>
                     <button onclick="loadTechnicianTasks('in_progress')" data-filter="in_progress" class="tech-filter-btn px-4 py-1.5 rounded-full bg-white text-xs font-bold text-on-surface-variant hover:bg-slate-100 shadow-sm border border-outline-variant/10 transition-all">In Progress</button>
+                    <button onclick="loadTechnicianTasks('waiting_for_parts')" data-filter="waiting_for_parts" class="tech-filter-btn px-4 py-1.5 rounded-full bg-white text-xs font-bold text-on-surface-variant hover:bg-slate-100 shadow-sm border border-outline-variant/10 transition-all">Waiting for Parts</button>
                     <button onclick="loadTechnicianTasks('completed')" data-filter="completed" class="tech-filter-btn px-4 py-1.5 rounded-full bg-white text-xs font-bold text-on-surface-variant hover:bg-slate-100 shadow-sm border border-outline-variant/10 transition-all">Completed</button>
                     <button onclick="loadTechnicianTasks('all')" data-filter="all" class="tech-filter-btn px-4 py-1.5 rounded-full bg-white text-xs font-bold text-on-surface-variant hover:bg-slate-100 shadow-sm border border-outline-variant/10 transition-all">All</button>
                 </div>

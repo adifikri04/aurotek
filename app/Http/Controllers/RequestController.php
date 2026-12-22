@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,14 +32,28 @@ class RequestController extends Controller
         ]);
 
         try {
-            DB::table('maintenance_requests')->insert([
+            $priority = $request->priority ?? 'Medium';
+            $requestId = DB::table('maintenance_requests')->insertGetId([
                 'equipment_id' => $request->equipment_id,
                 'submitted_by' => Auth::id(), // Get current logged-in Laravel user
                 'description' => $request->description,
-                'priority' => $request->priority ?? 'Medium',
+                'priority' => $priority,
                 'status' => 'Pending',
                 'created_at' => now(),
-            ]);
+            ], 'request_id');
+
+            $equipmentName = DB::table('equipment')
+                ->where('equipment_id', $request->equipment_id)
+                ->value('name') ?? "Equipment #EQ-{$request->equipment_id}";
+
+            NotificationService::notifyRequestSubmitted(
+                (int) $request->equipment_id,
+                (string) $equipmentName,
+                (int) $requestId,
+                (string) $priority,
+                (string) $request->description,
+                Auth::check() ? Auth::user()->username : null
+            );
 
             return response()->json(['status' => 'success', 'message' => 'Maintenance ticket submitted successfully!']);
         } catch (\Exception $e) {
@@ -156,6 +171,18 @@ class RequestController extends Controller
             DB::table('maintenance_requests')
                 ->where('request_id', $id)
                 ->update($updateData);
+
+            $equipmentName = $maintenanceReq->equipment_id
+                ? DB::table('equipment')->where('equipment_id', $maintenanceReq->equipment_id)->value('name')
+                : null;
+
+            NotificationService::notifyRequestUpdated(
+                $maintenanceReq,
+                is_string($equipmentName) ? $equipmentName : null,
+                (string) $request->status,
+                Auth::check() ? Auth::user()->username : null,
+                $request->technician_notes
+            );
 
             return response()->json([
                 'status' => 'success',

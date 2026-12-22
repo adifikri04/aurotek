@@ -61,8 +61,27 @@
 
 <!-- Request Table -->
 <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 overflow-hidden mb-10">
-    <div class="px-6 py-4 border-b border-outline-variant/20 flex items-center justify-between">
+    <div class="px-6 py-4 border-b border-outline-variant/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h3 class="font-headline font-bold text-lg text-emerald-950">All Maintenance Requests</h3>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <select id="mreqStatusFilter" onchange="filterRequestsTable(this.value)" aria-label="Filter requests by status" class="text-xs font-bold bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-1.5 text-on-surface focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                <option value="all">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Waiting for Parts">Waiting for Parts</option>
+                <option value="Completed">Completed</option>
+            </select>
+            <div class="flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-lg border border-outline-variant/30">
+                <span class="material-symbols-outlined text-[16px] text-emerald-800">sort</span>
+                <select id="mreqSortOrder" onchange="sortRequestsTable(this.value)" aria-label="Sort requests" class="text-xs font-bold bg-transparent border-none text-slate-700 py-0 pl-0.5 pr-6 focus:ring-0 cursor-pointer">
+                    <option value="date_desc">🕒 Time: Newest First</option>
+                    <option value="date_asc">⏳ Time: Oldest First</option>
+                    <option value="priority_desc">⚡ Priority: High to Low</option>
+                    <option value="priority_asc">🔽 Priority: Low to High</option>
+                    <option value="status">📋 Status</option>
+                </select>
+            </div>
+        </div>
     </div>
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">

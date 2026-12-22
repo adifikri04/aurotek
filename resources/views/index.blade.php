@@ -8,6 +8,8 @@
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
   <title>Login | Aurora Maintenance System</title>
+  <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3" />
+  <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3" />
   <!-- Fonts -->
   <link href="{{ asset('assets/css/style.css') }}?v=2" rel="stylesheet"/>
   <!-- Material Symbols -->

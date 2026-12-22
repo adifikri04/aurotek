@@ -10,12 +10,21 @@
             <h3 class="font-headline text-4xl font-extrabold tracking-tight text-primary mt-1">Maintenance History</h3>
             <p class="text-sm text-slate-500 mt-1">Verified audit log of completed equipment repairs, parts replacements, and safety inspections.</p>
         </div>
-        @if(\App\Models\User::canExportReports())
-        <button onclick="window.print()" class="px-5 py-2.5 bg-surface-container-lowest text-on-surface-variant font-bold text-xs rounded-md border border-surface-container-high/60 shadow-sm hover:bg-surface-container-low transition-colors flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-sm">print</span>
-            Print Logs
-        </button>
-        @endif
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5 bg-surface-container-lowest px-3 py-2 rounded-md border border-surface-container-high/60 shadow-sm">
+                <span class="material-symbols-outlined text-[16px] text-emerald-800">sort</span>
+                <select id="historySortOrder" onchange="sortMaintenanceHistory(this.value)" aria-label="Sort maintenance history by time" class="text-xs font-bold bg-transparent border-none text-slate-700 py-0 pl-0.5 pr-6 focus:ring-0 cursor-pointer">
+                    <option value="time_desc">🕒 Time: Newest First</option>
+                    <option value="time_asc">⏳ Time: Oldest First</option>
+                </select>
+            </div>
+            @if(\App\Models\User::canExportReports())
+            <button onclick="window.print()" class="px-5 py-2.5 bg-surface-container-lowest text-on-surface-variant font-bold text-xs rounded-md border border-surface-container-high/60 shadow-sm hover:bg-surface-container-low transition-colors flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-sm">print</span>
+                Print Logs
+            </button>
+            @endif
+        </div>
     </div>
     
     <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-surface-container-high/50">

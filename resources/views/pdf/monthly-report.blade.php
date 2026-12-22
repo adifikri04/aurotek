@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>{{ $period['title'] }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3">
     <style>
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; color: #333; }
         .header { text-align: center; margin-bottom: 24px; border-bottom: 2px solid #012d1d; padding-bottom: 10px; }

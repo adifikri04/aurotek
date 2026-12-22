@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InspectionController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\UserController;
@@ -94,13 +95,12 @@ Route::get('/monthly-report', function () {
 
     return view('monthly-report');
 });
-Route::get('/notification-center', function () {
-    if (! in_array(User::activeRole(), ['technician', 'staff'], true)) {
-        return redirect('/');
-    }
-
-    return view('notification-center');
-});
+Route::get('/notification-center', [NotificationController::class, 'index']);
+Route::get('/api/notifications', [NotificationController::class, 'list']);
+Route::get('/api/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+Route::post('/api/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+Route::post('/api/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+Route::post('/api/notifications/broadcast', [NotificationController::class, 'broadcast']);
 Route::get('/submit-request', function () {
     return view('submit-request');
 });

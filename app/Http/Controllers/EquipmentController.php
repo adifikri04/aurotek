@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Equipment;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -285,13 +286,20 @@ class EquipmentController extends Controller
             $equipment->status = 'Maintenance Required';
             $alertTriggered = true;
 
-            DB::table('maintenance_requests')->insert([
+            $requestId = DB::table('maintenance_requests')->insertGetId([
                 'equipment_id' => $equipment->equipment_id,
                 'submitted_by' => Auth::id() ?: 1,
                 'description' => 'AUTOMATED ALERT: Usage threshold exceeded. Maintenance required.',
+                'priority' => 'High',
                 'status' => 'Pending',
                 'created_at' => now(),
-            ]);
+            ], 'request_id');
+
+            NotificationService::notifyUsageLimitExceeded(
+                $equipment,
+                (int) $requestId,
+                Auth::check() ? Auth::user()->username : null
+            );
         }
 
         $equipment->save();

@@ -6,11 +6,13 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Aurora Maintenance System</title>
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}?v=3">
     <!-- Fonts -->
     <link href="{{ asset('assets/css/style.css') }}?v=2" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script src="{{ asset('assets/js/main.js') }}?v=12" defer></script>
+    <script src="{{ asset('assets/js/main.js') }}?v=19" defer></script>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -142,10 +144,13 @@
             </a>
             @endif
 
-            @if(in_array(\App\Models\User::activeRole(), ['technician', 'staff'], true))
-            <a class="flex items-center gap-3 px-4 py-3 {{ request()->is('notification-center') ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-950 font-semibold shadow-sm backdrop-blur-sm' : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60' }} transition-all duration-200 rounded-lg" href="/notification-center">
-                <span class="material-symbols-outlined">notifications</span>
-                <span class="font-label text-sm">Notifications</span>
+            @if(in_array(\App\Models\User::activeRole(), ['admin', 'technician', 'staff'], true))
+            <a class="flex items-center justify-between gap-3 px-4 py-3 {{ request()->is('notification-center') ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-950 font-semibold shadow-sm backdrop-blur-sm' : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60' }} transition-all duration-200 rounded-lg" href="/notification-center">
+                <span class="flex items-center gap-3">
+                    <span class="material-symbols-outlined">notifications</span>
+                    <span class="font-label text-sm">Notifications</span>
+                </span>
+                <span id="sidebarNotificationBadge" class="hidden px-2 py-0.5 text-[10px] font-black rounded-full bg-error text-white">0</span>
             </a>
             @endif
 
@@ -182,24 +187,13 @@
                 <h2 class="font-headline font-semibold text-base sm:text-xl tracking-tight text-emerald-950 dark:text-emerald-50 capitalize truncate">
                     @yield('title', 'Aurotek Dashboard')
                 </h2>
-                
-                <!-- Search Bar -->
-                <div class="relative hidden lg:block">
-                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" data-icon="search">search</span>
-                    <input class="pl-10 pr-4 py-1.5 bg-surface-container-low border-none rounded-lg text-sm w-64 focus:ring-2 focus:ring-primary/20 transition-all shadow-inner" placeholder="Search system..." type="text"/>
-                </div>
             </div>
             
             <!-- Header Right Controls -->
             <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-                <button onclick="window.location.href='/notification-center'" class="p-2 text-slate-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20 transition-colors rounded-full cursor-pointer relative">
+                <button onclick="window.location.href='/notification-center'" aria-label="Notifications" class="p-2 text-slate-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20 transition-colors rounded-full cursor-pointer relative">
                     <span class="material-symbols-outlined" data-icon="notifications">notifications</span>
-                    @if(\Illuminate\Support\Facades\Auth::check() && in_array(strtolower(\Illuminate\Support\Facades\Auth::user()->role), ['technician', 'staff']))
-                    <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-error rounded-full border-2 border-white"></span>
-                    @endif
-                </button>
-                <button onclick="alert('User Settings Panel')" class="p-2 text-slate-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/20 transition-colors rounded-full cursor-pointer">
-                    <span class="material-symbols-outlined" data-icon="settings">settings</span>
+                    <span id="navNotificationBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-error text-white text-[10px] font-black rounded-full border-2 border-white flex items-center justify-center leading-none">0</span>
                 </button>
                 
                 <div class="flex items-center gap-3 ml-1 sm:ml-2 pl-2 sm:pl-4 border-l border-slate-200/50">
