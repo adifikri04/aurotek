@@ -221,7 +221,7 @@ class ReportController extends Controller
         $requestCountsByEquipment = $requests->groupBy('equipment_id')->map->count();
 
         $totalEquipment = $equipment->count();
-        $maintenanceRequiredCount = $equipment->where('status', 'Maintenance Required')->count();
+        $maintenanceRequiredCount = $equipment->whereIn('status', ['Poor', 'Under Maintenance'])->count();
         $healthyCount = $totalEquipment - $maintenanceRequiredCount;
         $equipmentHealthPercent = $totalEquipment > 0
             ? (int) round(($healthyCount / $totalEquipment) * 100)

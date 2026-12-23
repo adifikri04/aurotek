@@ -123,14 +123,14 @@ class EquipmentQrUsageTest extends TestCase
             ->assertJsonPath('alert', false)
             ->assertJsonPath('data.usage_count', 9);
 
-        // Second QR tap: +1 use (10 / 10, triggers Maintenance Required + auto-ticket)
+        // Second QR tap: +1 use (10 / 10, triggers Poor status + auto-ticket)
         $this->actingAs($staff)
             ->postJson('/api/qr/equipment/tok_helmet_001/usage', ['added_usage' => 1])
             ->assertStatus(200)
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('alert', true)
             ->assertJsonPath('data.usage_count', 10)
-            ->assertJsonPath('data.status', 'Maintenance Required');
+            ->assertJsonPath('data.status', 'Poor');
 
         $this->assertDatabaseHas('maintenance_requests', [
             'equipment_id' => 1,

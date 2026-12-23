@@ -59,7 +59,7 @@ class DashboardController extends Controller
 
         $totalEquipment = Schema::hasTable('equipment') ? DB::table('equipment')->count() : 0;
         $maintenanceRequired = Schema::hasTable('equipment')
-            ? DB::table('equipment')->whereIn('status', ['Maintenance Required', 'Under Maintenance'])->count()
+            ? DB::table('equipment')->whereIn('status', ['Poor', 'Under Maintenance'])->count()
             : 0;
         $fleetHealthPercent = $totalEquipment > 0
             ? round((($totalEquipment - $maintenanceRequired) / $totalEquipment) * 100, 1)

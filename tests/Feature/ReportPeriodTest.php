@@ -176,7 +176,7 @@ class ReportPeriodTest extends TestCase
                 'equipment_id' => 2,
                 'name' => 'Zip Harness A',
                 'category' => 'High Rope & Adventure',
-                'status' => 'Maintenance Required',
+                'status' => 'Poor',
                 'usage_count' => 95,
                 'max_usage_limit' => 100,
                 'geographical_area' => 'High Ropes Course',

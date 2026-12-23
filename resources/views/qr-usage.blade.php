@@ -33,8 +33,11 @@
     </div>
     @endif
 
-    <!-- Safety Alert if Maintenance Required -->
-    <div id="qrSafetyBanner" class="{{ in_array($equipment->status, ['Maintenance Required', 'Under Maintenance'], true) ? '' : 'hidden' }} bg-error-container text-on-error-container border border-error/30 rounded-xl p-4 flex items-start gap-3 shadow-sm">
+    <!-- Safety Alert if Poor or Under Maintenance -->
+    @php
+        $isEquipmentUnsafe = in_array($equipment->status, ['Poor', 'Under Maintenance'], true);
+    @endphp
+    <div id="qrSafetyBanner" class="{{ $isEquipmentUnsafe ? '' : 'hidden' }} bg-error-container text-on-error-container border border-error/30 rounded-xl p-4 flex items-start gap-3 shadow-sm">
         <span class="material-symbols-outlined text-error shrink-0">warning</span>
         <div>
             <h4 class="font-bold text-sm">Safety Warning: {{ $equipment->status }}</h4>
@@ -50,7 +53,7 @@
         $percent = $equipment->max_usage_limit > 0
             ? min(100, round(($equipment->usage_count / $equipment->max_usage_limit) * 100, 1))
             : 0;
-        $barClass = $equipment->status === 'Maintenance Required'
+        $barClass = in_array($equipment->status, ['Poor', 'Under Maintenance'], true)
             ? 'bg-red-500'
             : ($percent >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
     @endphp
@@ -60,7 +63,7 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Current Usage</span>
                 <p id="qrUsageNumbers" class="text-2xl sm:text-3xl font-extrabold text-emerald-950 mt-1 whitespace-nowrap">{{ $equipment->usage_count }} / {{ $equipment->max_usage_limit }}</p>
             </div>
-            <span id="qrStatusBadge" class="px-3 py-1 {{ $equipment->status === 'Maintenance Required' ? 'bg-error text-white' : 'bg-primary-fixed text-on-primary-fixed' }} text-xs font-black uppercase tracking-wider rounded-full shrink-0">
+            <span id="qrStatusBadge" class="px-3 py-1 {{ in_array($equipment->status, ['Poor', 'Under Maintenance'], true) ? 'bg-error text-white' : 'bg-primary-fixed text-on-primary-fixed' }} text-xs font-black uppercase tracking-wider rounded-full shrink-0">
                 {{ $equipment->status }}
             </span>
         </div>
@@ -139,7 +142,7 @@
 
                 const badge = document.getElementById('qrStatusBadge');
                 badge.textContent = eq.status;
-                if (eq.status === 'Maintenance Required') {
+                if (eq.status === 'Poor' || eq.status === 'Under Maintenance') {
                     bar.className = 'bg-red-500 h-3 rounded-full transition-all duration-300';
                     badge.className = 'px-3 py-1 bg-error text-white text-xs font-black uppercase tracking-wider rounded-full';
                     document.getElementById('qrSafetyBanner').classList.remove('hidden');

@@ -115,8 +115,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let optionsHtml = '<option disabled selected value="">Select compromised equipment...</option>';
         filtered.forEach(eq => {
+            const sizeText = eq.size ? ` (${escapeHtml(eq.size)})` : '';
+            const tagText = eq.serial_number ? ` [Tag: ${escapeHtml(eq.serial_number)}]` : '';
             const areaText = eq.geographical_area ? ` - ${escapeHtml(eq.geographical_area)}` : '';
-            optionsHtml += `<option value="${eq.equipment_id}">${escapeHtml(eq.name)} (${escapeHtml(eq.category)})${areaText}</option>`;
+            optionsHtml += `<option value="${eq.equipment_id}">${escapeHtml(eq.name)}${sizeText}${tagText} (${escapeHtml(eq.category)})${areaText}</option>`;
         });
         equipmentDropdown.innerHTML = optionsHtml;
     }
@@ -382,59 +384,158 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 5. Inventory Page Handling
     const inventoryTableBody = document.getElementById('inventoryTableBody');
+    let inventoryEquipmentData = [];
+
+    window.clearInventorySearch = function() {
+        const input = document.getElementById('inventorySearchInput');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        window.renderInventoryTable();
+    };
+
+    window.renderInventoryTable = function() {
+        if (!inventoryTableBody) return;
+
+        const searchEl = document.getElementById('inventorySearchInput');
+        const clearBtn = document.getElementById('clearInventorySearchBtn');
+        const categoryEl = document.getElementById('invCategoryFilter');
+        const statusEl = document.getElementById('invStatusFilter');
+        const sortEl = document.getElementById('invSortOrder');
+        const countEl = document.getElementById('invCountBadge');
+
+        const query = (searchEl?.value || '').trim().toLowerCase();
+        if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+
+        const categoryFilter = categoryEl ? categoryEl.value : 'all';
+        const statusFilter = statusEl ? statusEl.value : 'all';
+        const sortOrder = sortEl ? sortEl.value : 'id_desc';
+
+        let rows = inventoryEquipmentData.filter(eq => {
+            if (categoryFilter !== 'all' && (eq.category || '') !== categoryFilter) return false;
+            if (statusFilter !== 'all' && (eq.status || '') !== statusFilter) return false;
+            if (!query) return true;
+
+            const haystack = [
+                eq.name,
+                eq.category,
+                eq.serial_number,
+                eq.size,
+                eq.geographical_area,
+                eq.status,
+                `#eq-${eq.equipment_id}`,
+                String(eq.equipment_id),
+            ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase();
+
+            return haystack.includes(query);
+        });
+
+        const conditionBadRank = { 'Poor': 1, 'Under Maintenance': 2, 'Worn': 3, 'Good': 4 };
+        const conditionGoodRank = { 'Good': 1, 'Worn': 2, 'Under Maintenance': 3, 'Poor': 4 };
+
+        rows = [...rows].sort((a, b) => {
+            switch (sortOrder) {
+                case 'id_asc':
+                    return (a.equipment_id || 0) - (b.equipment_id || 0);
+                case 'name_asc':
+                    return (a.name || '').localeCompare(b.name || '') || (a.equipment_id - b.equipment_id);
+                case 'name_desc':
+                    return (b.name || '').localeCompare(a.name || '') || (b.equipment_id - a.equipment_id);
+                case 'category_asc':
+                    return (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || '');
+                case 'condition_bad':
+                    return (conditionBadRank[a.status] || 99) - (conditionBadRank[b.status] || 99) || (b.equipment_id - a.equipment_id);
+                case 'condition_good':
+                    return (conditionGoodRank[a.status] || 99) - (conditionGoodRank[b.status] || 99) || (b.equipment_id - a.equipment_id);
+                case 'limit_desc':
+                    return (Number(b.max_usage_limit) || 0) - (Number(a.max_usage_limit) || 0) || (b.equipment_id - a.equipment_id);
+                case 'limit_asc':
+                    return (Number(a.max_usage_limit) || 0) - (Number(b.max_usage_limit) || 0) || (a.equipment_id - b.equipment_id);
+                case 'id_desc':
+                default:
+                    return (b.equipment_id || 0) - (a.equipment_id || 0);
+            }
+        });
+
+        if (countEl) {
+            countEl.textContent = rows.length === inventoryEquipmentData.length
+                ? `${rows.length} items`
+                : `Showing ${rows.length} of ${inventoryEquipmentData.length}`;
+        }
+
+        if (rows.length === 0) {
+            inventoryTableBody.innerHTML = '<tr><td colspan="6" class="px-6 py-5 text-center text-slate-500">No equipment matches the current filters.</td></tr>';
+            return;
+        }
+
+        const canManageQr = ['admin', 'staff'].includes(getCurrentUserRole());
+        let html = '';
+        rows.forEach(eq => {
+            let statusBadge = '';
+            if (eq.status === 'Good') {
+                statusBadge = `<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed text-[10px] font-black uppercase tracking-wider rounded-full">Good</span>`;
+            } else if (eq.status === 'Poor') {
+                statusBadge = `<span class="px-3 py-1 bg-error text-white text-[10px] font-black uppercase tracking-wider rounded-full">Poor</span>`;
+            } else if (eq.status === 'Worn') {
+                statusBadge = `<span class="px-3 py-1 bg-error-container text-on-error-container text-[10px] font-black uppercase tracking-wider rounded-full">Worn</span>`;
+            } else {
+                statusBadge = `<span class="px-3 py-1 bg-surface-container-high text-on-surface text-[10px] font-black uppercase tracking-wider rounded-full">${escapeHtml(eq.status)}</span>`;
+            }
+
+            const proofBadge = eq.proof_path
+                ? `<a href="/uploads/${escapeHtml(eq.proof_path)}" target="_blank" class="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"><span class="material-symbols-outlined text-[13px]">attach_file</span>${escapeHtml(eq.proof_name || 'View Proof')}</a>`
+                : '';
+
+            const metaParts = [eq.category];
+            if (eq.size) metaParts.push('Size: ' + eq.size);
+            const serialCell = eq.serial_number
+                ? `<span class="font-mono text-xs font-bold text-emerald-950 bg-slate-100/80 px-2.5 py-1 rounded border border-slate-200/60">${escapeHtml(eq.serial_number)}</span>`
+                : '<span class="text-xs text-slate-400">—</span>';
+            const qrButtonHtml = canManageQr
+                ? `<button onclick='openQrModal(${JSON.stringify(eq)})' class="px-3 py-1.5 bg-white border border-emerald-700/30 text-emerald-800 text-xs font-bold rounded-md hover:bg-emerald-700 hover:text-white transition-all shadow-sm inline-flex items-center gap-1" title="View / Print QR Code"><span class="material-symbols-outlined text-[14px]">qr_code_2</span>QR</button>`
+                : '';
+
+            html += `
+            <tr class="hover:bg-slate-50/50 transition-colors">
+                <td class="px-6 py-5 font-bold text-sm text-emerald-950">#EQ-${eq.equipment_id}</td>
+                <td class="px-6 py-5">
+                    <div class="flex flex-col"><span class="text-sm font-semibold">${escapeHtml(eq.name)}</span><span class="text-xs text-slate-400">${escapeHtml(metaParts.join(' • '))}</span>${proofBadge}</div>
+                </td>
+                <td class="px-6 py-5">${serialCell}</td>
+                <td class="px-6 py-5">${statusBadge}</td>
+                <td class="px-6 py-5 text-sm">${eq.max_usage_limit} Uses</td>
+                <td class="px-6 py-5 text-right flex justify-end gap-2">
+                    ${qrButtonHtml}
+                    <button onclick='openEquipmentModal(${JSON.stringify(eq)})' class="px-3 py-1.5 bg-white border border-outline-variant text-primary text-xs font-bold rounded-md hover:bg-primary hover:text-white transition-all shadow-sm">Edit</button>
+                    <button onclick='deleteEquipment(${eq.equipment_id})' class="px-3 py-1.5 bg-white border border-error text-error text-xs font-bold rounded-md hover:bg-error hover:text-white transition-all shadow-sm">Delete</button>
+                </td>
+            </tr>
+            `;
+        });
+        inventoryTableBody.innerHTML = html;
+    };
+
     if (inventoryTableBody) {
+        document.getElementById('inventorySearchInput')?.addEventListener('input', () => window.renderInventoryTable());
+
         fetch('/api/inventory')
             .then(res => res.json())
             .then(result => {
-                if(result.status === 'success') {
-                    if (result.data.length === 0) {
-                        inventoryTableBody.innerHTML = '<tr><td colspan="6" class="px-6 py-5 text-center text-slate-500">No equipment found.</td></tr>';
-                        return;
+                if (result.status === 'success') {
+                    inventoryEquipmentData = result.data || [];
+
+                    const categoryEl = document.getElementById('invCategoryFilter');
+                    if (categoryEl) {
+                        const categories = [...new Set(inventoryEquipmentData.map(eq => eq.category).filter(Boolean))].sort();
+                        categoryEl.innerHTML = '<option value="all">All Categories</option>'
+                            + categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
                     }
-                    
-                    const canManageQr = ['admin', 'staff'].includes(getCurrentUserRole());
-                    let html = '';
-                    result.data.forEach(eq => {
-                        let statusBadge = '';
-                        if (eq.status === 'Good') {
-                            statusBadge = `<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed text-[10px] font-black uppercase tracking-wider rounded-full">Good</span>`;
-                        } else if (eq.status === 'Worn') {
-                            statusBadge = `<span class="px-3 py-1 bg-error-container text-on-error-container text-[10px] font-black uppercase tracking-wider rounded-full">Worn</span>`;
-                        } else {
-                            statusBadge = `<span class="px-3 py-1 bg-surface-container-high text-on-surface text-[10px] font-black uppercase tracking-wider rounded-full">${eq.status}</span>`;
-                        }
 
-                        const proofBadge = eq.proof_path
-                            ? `<a href="/uploads/${escapeHtml(eq.proof_path)}" target="_blank" class="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"><span class="material-symbols-outlined text-[13px]">attach_file</span>${escapeHtml(eq.proof_name || 'View Proof')}</a>`
-                            : '';
-
-                        const metaParts = [eq.category];
-                        if (eq.size) metaParts.push('Size: ' + eq.size);
-                        const serialCell = eq.serial_number
-                            ? `<span class="font-mono text-xs font-bold text-emerald-950 bg-slate-100/80 px-2.5 py-1 rounded border border-slate-200/60">${escapeHtml(eq.serial_number)}</span>`
-                            : '<span class="text-xs text-slate-400">—</span>';
-                        const qrButtonHtml = canManageQr
-                            ? `<button onclick='openQrModal(${JSON.stringify(eq)})' class="px-3 py-1.5 bg-white border border-emerald-700/30 text-emerald-800 text-xs font-bold rounded-md hover:bg-emerald-700 hover:text-white transition-all shadow-sm inline-flex items-center gap-1" title="View / Print QR Code"><span class="material-symbols-outlined text-[14px]">qr_code_2</span>QR</button>`
-                            : '';
-
-                        html += `
-                        <tr class="hover:bg-slate-50/50 transition-colors">
-                            <td class="px-6 py-5 font-bold text-sm text-emerald-950">#EQ-${eq.equipment_id}</td>
-                            <td class="px-6 py-5">
-                                <div class="flex flex-col"><span class="text-sm font-semibold">${escapeHtml(eq.name)}</span><span class="text-xs text-slate-400">${escapeHtml(metaParts.join(' • '))}</span>${proofBadge}</div>
-                            </td>
-                            <td class="px-6 py-5">${serialCell}</td>
-                            <td class="px-6 py-5">${statusBadge}</td>
-                            <td class="px-6 py-5 text-sm">${eq.max_usage_limit} Uses</td>
-                            <td class="px-6 py-5 text-right flex justify-end gap-2">
-                                ${qrButtonHtml}
-                                <button onclick='openEquipmentModal(${JSON.stringify(eq)})' class="px-3 py-1.5 bg-white border border-outline-variant text-primary text-xs font-bold rounded-md hover:bg-primary hover:text-white transition-all shadow-sm">Edit</button>
-                                <button onclick='deleteEquipment(${eq.equipment_id})' class="px-3 py-1.5 bg-white border border-error text-error text-xs font-bold rounded-md hover:bg-error hover:text-white transition-all shadow-sm">Delete</button>
-                            </td>
-                        </tr>
-                        `;
-                    });
-                    inventoryTableBody.innerHTML = html;
+                    window.renderInventoryTable();
                 }
             })
             .catch(err => console.error("Error fetching inventory:", err));
@@ -650,9 +751,9 @@ function renderUsageTable() {
         let statusBadge = '<span class="px-3 py-1 bg-primary-fixed text-on-primary-fixed text-[10px] font-black uppercase tracking-wider rounded-full">Safe</span>';
         let actionButton = `<button onclick='openUsageModal(${JSON.stringify(eq)})' class="px-4 py-1.5 bg-white border border-outline-variant text-primary text-xs font-bold rounded-md hover:bg-primary hover:text-white transition-all shadow-sm">+ Log Usage</button>`;
 
-        if (eq.status === 'Maintenance Required') {
+        if (eq.status === 'Poor' || eq.status === 'Under Maintenance') {
             barColor = 'bg-red-500';
-            statusBadge = '<span class="px-3 py-1 bg-error text-white text-[10px] font-black uppercase tracking-wider rounded-full">Maintenance Required</span>';
+            statusBadge = `<span class="px-3 py-1 bg-error text-white text-[10px] font-black uppercase tracking-wider rounded-full">${escapeHtml(eq.status)}</span>`;
             actionButton = `<button onclick="window.location.href='/submit-request'" class="px-4 py-1.5 bg-white border border-error text-error text-xs font-bold rounded-md hover:bg-error hover:text-white transition-all shadow-sm">Request Maint.</button>`;
         } else if (usagePercent >= 80) {
             barColor = 'bg-amber-500';

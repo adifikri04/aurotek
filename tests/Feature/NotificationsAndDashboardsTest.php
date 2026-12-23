@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\EquipmentSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -382,6 +383,15 @@ class NotificationsAndDashboardsTest extends TestCase
             ->assertStatus(200)
             ->assertSee('id="notiSortOrder"', false);
 
+        // Equipment inventory renders search, category, condition, and sort controls
+        $this->actingAs($staff)
+            ->get('/equipment-inventory')
+            ->assertStatus(200)
+            ->assertSee('id="inventorySearchInput"', false)
+            ->assertSee('id="invCategoryFilter"', false)
+            ->assertSee('id="invStatusFilter"', false)
+            ->assertSee('id="invSortOrder"', false);
+
         // Login page and main layout render the Aurotek logo as favicon
         $this->get('/')
             ->assertStatus(200)
@@ -399,5 +409,19 @@ class NotificationsAndDashboardsTest extends TestCase
             ->assertDontSee('77 Tracked')
             ->assertDontSee('Search system...')
             ->assertDontSee('User Settings Panel');
+    }
+
+    public function test_equipment_seeder_seeds_real_aurora_inventory_idempotently(): void
+    {
+        DB::table('equipment')->delete();
+
+        $this->seed(EquipmentSeeder::class);
+        $this->seed(EquipmentSeeder::class);
+
+        $this->assertSame(347, DB::table('equipment')->count());
+        $this->assertSame(30, DB::table('equipment')->where('name', 'like', 'Kayak #%')->count());
+        $this->assertSame(10, DB::table('equipment')->where('name', 'like', 'All-Terrain Vehicle (ATV)%')->count());
+        $this->assertSame(70, DB::table('equipment')->where('status', 'Poor')->count());
+        $this->assertSame(277, DB::table('equipment')->where('status', 'Good')->count());
     }
 }

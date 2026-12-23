@@ -21,6 +21,56 @@
                     @endif
                 </div>
                 <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-surface-container-high/50">
+                    <div class="px-6 py-4 border-b border-surface-container-high/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="relative w-full sm:w-72">
+                                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">search</span>
+                                <input
+                                    type="text"
+                                    id="inventorySearchInput"
+                                    placeholder="Search name, #EQ-ID, serial, area..."
+                                    aria-label="Search inventory"
+                                    class="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg pl-9 pr-8 py-2 text-xs text-on-surface placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                />
+                                <button
+                                    type="button"
+                                    id="clearInventorySearchBtn"
+                                    onclick="clearInventorySearch()"
+                                    aria-label="Clear inventory search"
+                                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                >
+                                    <span class="material-symbols-outlined text-base">close</span>
+                                </button>
+                            </div>
+                            <span id="invCountBadge" class="text-xs font-bold text-slate-500"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <select id="invCategoryFilter" onchange="renderInventoryTable()" aria-label="Filter inventory by category" class="text-xs font-bold bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-on-surface focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                                <option value="all">All Categories</option>
+                            </select>
+                            <select id="invStatusFilter" onchange="renderInventoryTable()" aria-label="Filter inventory by condition" class="text-xs font-bold bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-on-surface focus:ring-2 focus:ring-primary/20 cursor-pointer">
+                                <option value="all">All Conditions</option>
+                                <option value="Good">Good</option>
+                                <option value="Poor">Poor</option>
+                                <option value="Worn">Worn</option>
+                                <option value="Under Maintenance">Under Maintenance</option>
+                            </select>
+                            <div class="flex items-center gap-1.5 bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30">
+                                <span class="material-symbols-outlined text-[16px] text-emerald-800">sort</span>
+                                <select id="invSortOrder" onchange="renderInventoryTable()" aria-label="Sort inventory" class="text-xs font-bold bg-transparent border-none text-slate-700 py-0 pl-0.5 pr-6 focus:ring-0 cursor-pointer">
+                                    <option value="id_desc">ID: Newest First</option>
+                                    <option value="id_asc">ID: Oldest First</option>
+                                    <option value="name_asc">Name: A to Z</option>
+                                    <option value="name_desc">Name: Z to A</option>
+                                    <option value="category_asc">Category: A to Z</option>
+                                    <option value="condition_bad">Condition: Poor First</option>
+                                    <option value="condition_good">Condition: Good First</option>
+                                    <option value="limit_desc">Usage Limit: High to Low</option>
+                                    <option value="limit_asc">Usage Limit: Low to High</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left">
                             <thead>
@@ -79,7 +129,7 @@
                                 <select id="eq_status" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20">
                                     <option value="Good">Good</option>
                                     <option value="Worn">Worn</option>
-                                    <option value="Maintenance Required">Maintenance Required</option>
+                                    <option value="Poor">Poor</option>
                                 </select>
                             </div>
                         </div>

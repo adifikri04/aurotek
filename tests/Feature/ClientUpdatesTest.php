@@ -106,7 +106,7 @@ class ClientUpdatesTest extends TestCase
                 'equipment_id' => 2,
                 'name' => 'Main Generator Panel',
                 'category' => 'Facility',
-                'status' => 'Maintenance Required',
+                'status' => 'Poor',
                 'usage_count' => 85,
                 'max_usage_limit' => 100,
                 'geographical_area' => 'Main Building',

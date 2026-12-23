@@ -282,8 +282,8 @@ class EquipmentController extends Controller
         $equipment->usage_count += $addedUsage;
 
         $alertTriggered = false;
-        if ($equipment->usage_count >= $equipment->max_usage_limit && $equipment->status !== 'Maintenance Required') {
-            $equipment->status = 'Maintenance Required';
+        if ($equipment->usage_count >= $equipment->max_usage_limit && $equipment->status !== 'Poor') {
+            $equipment->status = 'Poor';
             $alertTriggered = true;
 
             $requestId = DB::table('maintenance_requests')->insertGetId([

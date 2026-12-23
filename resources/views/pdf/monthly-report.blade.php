@@ -82,7 +82,7 @@
                 <td>{{ $eq->max_usage_limit }}</td>
                 <td>{{ $requestCountsByEquipment->get($eq->equipment_id, 0) }}</td>
                 <td>
-                    @if($eq->status === 'Maintenance Required')
+                    @if(in_array($eq->status, ['Poor', 'Under Maintenance'], true))
                         <span class="status-warn">{{ $eq->status }}</span>
                     @else
                         <span class="status-good">{{ $eq->status }}</span>

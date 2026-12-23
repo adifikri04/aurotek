@@ -198,7 +198,7 @@
                         <span class="material-symbols-outlined text-emerald-300">verified_user</span>
                         Safety Tip of the Day
                     </h4>
-                    <p class="text-sm font-medium leading-relaxed mb-5 opacity-90 italic">"Always scan or log equipment usage after every guest session and never issue gear marked Maintenance Required."</p>
+                    <p class="text-sm font-medium leading-relaxed mb-5 opacity-90 italic">"Always scan or log equipment usage after every guest session and never issue gear marked Poor."</p>
                     <button type="button" onclick="openSafetyManualModal()" class="w-full py-2.5 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors">Browse Safety Guidelines</button>
                 </div>
             </div>
@@ -237,7 +237,7 @@
         <div class="p-6 space-y-3 text-xs text-slate-700 leading-relaxed">
             <div class="p-3 bg-surface-container-low rounded-lg">
                 <strong class="text-emerald-950 block mb-0.5">1. Pre-Session Visual &amp; QR Check</strong>
-                Scan the item's QR tag via <a href="/qr-scanner" class="text-primary font-bold underline">QR Scanner</a> before and after use. Do not issue any item showing <em>Maintenance Required</em> or <em>Under Maintenance</em>.
+                Scan the item's QR tag via <a href="/qr-scanner" class="text-primary font-bold underline">QR Scanner</a> before and after use. Do not issue any item showing <em>Poor</em> or <em>Under Maintenance</em>.
             </div>
             <div class="p-3 bg-surface-container-low rounded-lg">
                 <strong class="text-emerald-950 block mb-0.5">2. High Rope &amp; Water Sports Lockout</strong>
