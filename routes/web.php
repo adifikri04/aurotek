@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 Route::post('/api/login', [AuthController::class, 'login']);
+Route::get('/logout', [AuthController::class, 'logout']);
+Route::post('/api/logout', [AuthController::class, 'logout']);
 Route::get('/api/equipment', [RequestController::class, 'getEquipment']);
 Route::post('/api/requests', [RequestController::class, 'storeRequest']);
 Route::get('/api/manage-requests', [RequestController::class, 'getRequests']);
@@ -77,15 +79,27 @@ Route::get('/admin', [DashboardController::class, 'showAdminDashboard']);
 Route::get('/staff', [DashboardController::class, 'showStaffDashboard']);
 Route::get('/technician', [DashboardController::class, 'showTechnicianDashboard']);
 Route::get('/equipment-inventory', function () {
+    if (! Auth::check()) {
+        return redirect('/');
+    }
+
     return view('equipment-inventory');
 });
 Route::get('/equipment-usage', function () {
     return view('equipment-usage');
 });
 Route::get('/maintenance-history', function () {
+    if (! Auth::check()) {
+        return redirect('/');
+    }
+
     return view('maintenance-history');
 });
 Route::get('/manage-requests', function () {
+    if (! Auth::check()) {
+        return redirect('/');
+    }
+
     return view('manage-requests');
 });
 Route::get('/monthly-report', function () {

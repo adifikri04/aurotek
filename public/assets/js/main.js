@@ -35,23 +35,14 @@ function getCurrentUserRole() {
         return metaRole.trim().toLowerCase();
     }
 
-    return (localStorage.getItem('userRole') || '').trim().toLowerCase();
+    return '';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Dashboard active link handling
-    const role = getCurrentUserRole() || localStorage.getItem('userRole');
-    if (role) {
-        // Find links that point to the dashboard pages and update them to the current user role
-        const dashboardLinks = document.querySelectorAll('nav a[href="admin.html"], nav a[href="staff.html"], nav a[href="technician.html"]');
-        dashboardLinks.forEach(link => {
-            link.href = role + '.html';
-        });
-    }
-
-    // 2. Login Form Handling
+    // 1. Login Form Handling
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
+        localStorage.removeItem('userRole');
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             const roleInput = document.querySelector('input[name="role"]:checked');

@@ -424,4 +424,46 @@ class NotificationsAndDashboardsTest extends TestCase
         $this->assertSame(70, DB::table('equipment')->where('status', 'Poor')->count());
         $this->assertSame(277, DB::table('equipment')->where('status', 'Good')->count());
     }
+
+    public function test_staff_login_and_manage_requests_stay_isolated_from_prior_admin_session(): void
+    {
+        // Unauthenticated users cannot open dashboards or manage-requests
+        $this->get('/staff')->assertRedirect('/');
+        $this->get('/admin')->assertRedirect('/');
+        $this->get('/manage-requests')->assertRedirect('/');
+
+        // Log in as Admin first, then log out via /logout
+        $this->postJson('/api/login', [
+            'email' => 'admin@aurorasystem.com',
+            'password' => 'password123',
+            'role' => 'admin',
+        ])->assertStatus(200)->assertJsonPath('redirect', 'admin');
+
+        $this->get('/logout')->assertRedirect('/');
+        $this->get('/admin')->assertRedirect('/');
+
+        // Log in as Staff (even right after Admin) -> /staff and /manage-requests stay on staff account
+        $this->postJson('/api/login', [
+            'email' => 'staff@aurorasystem.com',
+            'password' => 'password123',
+            'role' => 'staff',
+        ])->assertStatus(200)->assertJsonPath('redirect', 'staff');
+
+        $this->get('/admin')->assertRedirect('/staff');
+
+        $this->get('/staff')
+            ->assertStatus(200)
+            ->assertSee('staff@aurorasystem.com')
+            ->assertSee('<meta name="user-role" content="staff">', false)
+            ->assertSee('href="/logout"', false);
+
+        $this->get('/manage-requests')
+            ->assertStatus(200)
+            ->assertSee('staff@aurorasystem.com')
+            ->assertSee('<meta name="user-role" content="staff">', false)
+            ->assertSee('href="/staff"', false)
+            ->assertDontSee('admin@aurorasystem.com')
+            ->assertDontSee('Export Report')
+            ->assertDontSee('href="/user-management"', false);
+    }
 }

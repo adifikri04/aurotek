@@ -109,7 +109,7 @@
         </div>
         
         <nav class="flex flex-col gap-1 flex-grow overflow-y-auto">
-            <a class="flex items-center gap-3 px-4 py-3 {{ request()->is('admin') || request()->is('staff') || request()->is('technician') ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-950 font-semibold shadow-sm backdrop-blur-sm' : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60' }} rounded-lg transition-all duration-200" href="#" id="dynamicDashboardLink">
+            <a class="flex items-center gap-3 px-4 py-3 {{ request()->is('admin') || request()->is('staff') || request()->is('technician') ? 'bg-emerald-500/15 border border-emerald-500/25 text-emerald-950 font-semibold shadow-sm backdrop-blur-sm' : 'text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60' }} rounded-lg transition-all duration-200" href="{{ \App\Models\User::activeRole() ? '/' . \App\Models\User::activeRole() : '/' }}" id="dynamicDashboardLink">
                 <span class="material-symbols-outlined">dashboard</span>
                 <span class="font-label text-sm">Dashboard</span>
             </a>
@@ -167,7 +167,7 @@
         </nav>
         
         <div class="mt-auto pt-4 border-t border-slate-200/50 dark:border-slate-800/50">
-            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60 transition-all duration-200 rounded-lg" href="/index">
+            <a class="flex items-center gap-3 px-4 py-3 text-slate-600 dark:text-slate-400 hover:text-emerald-800 dark:hover:text-emerald-200 hover:bg-white/60 transition-all duration-200 rounded-lg" href="/logout" onclick="localStorage.removeItem('userRole')">
                 <span class="material-symbols-outlined">logout</span>
                 <span class="font-label text-sm">Logout</span>
             </a>
@@ -227,11 +227,15 @@
         };
 
         document.addEventListener('DOMContentLoaded', () => {
-            const serverRole = document.querySelector('meta[name="user-role"]')?.getAttribute('content');
-            const role = serverRole || localStorage.getItem('userRole') || 'admin';
+            const serverRole = (document.querySelector('meta[name="user-role"]')?.getAttribute('content') || '').trim().toLowerCase();
+            if (serverRole) {
+                localStorage.setItem('userRole', serverRole);
+            } else {
+                localStorage.removeItem('userRole');
+            }
             const dashboardLink = document.getElementById('dynamicDashboardLink');
             if (dashboardLink) {
-                dashboardLink.href = '/' + role;
+                dashboardLink.href = serverRole ? '/' + serverRole : '/';
             }
             document.querySelectorAll('#appSidebar nav a').forEach(link => {
                 link.addEventListener('click', () => {

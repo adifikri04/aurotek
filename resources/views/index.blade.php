@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
     rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script src="assets/js/main.js?v=2" defer></script>
+  <script src="{{ asset('assets/js/main.js') }}?v=19" defer></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -164,7 +164,7 @@
               <input
                 class="w-full pl-12 pr-4 py-2.5 bg-surface-container-high border-none rounded-sm focus:ring-0 focus:bg-surface-container-lowest transition-all duration-300 text-on-surface font-body placeholder:text-outline/60 focus:outline focus:outline-2 focus:outline-primary/20"
                 id="email" name="email" placeholder="name@aurorasystem.com" required="" type="email"
-                value="demo@aurorasystem.com" />
+                value="" />
               <div class="absolute bottom-0 left-0 w-full h-[2px] bg-outline-variant/20"></div>
             </div>
           </div>
@@ -184,7 +184,7 @@
                 data-icon="lock">lock</span>
               <input
                 class="w-full pl-12 pr-4 py-2.5 bg-surface-container-high border-none rounded-sm focus:ring-0 focus:bg-surface-container-lowest transition-all duration-300 text-on-surface font-body placeholder:text-outline/60 focus:outline focus:outline-2 focus:outline-primary/20"
-                id="password" name="password" placeholder="••••••••" required="" type="password" value="password123" />
+                id="password" name="password" placeholder="••••••••" required="" type="password" value="" />
               <div class="absolute bottom-0 left-0 w-full h-[2px] bg-outline-variant/20"></div>
             </div>
           </div>

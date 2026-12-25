@@ -92,18 +92,4 @@
                 </div>
             </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const role = localStorage.getItem('userRole');
-        if (role) {
-            const dashboardLink = document.querySelector('nav a');
-            if (dashboardLink) {
-                // Determine if we need to update active state for the dashboard link
-                // If the current page matches the role dashboard, and it's not manage-requests or submit-request
-                dashboardLink.href = '/' + role;
-            }
-        }
-    });
-</script>
-
 @endsection

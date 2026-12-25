@@ -2,23 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function showAdminDashboard()
+    public function showAdminDashboard(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureDashboardRole('admin')) {
+            return $redirect;
+        }
+
         $stats = $this->buildCommonStats();
         $recentRequests = $this->fetchRecentRequests(6);
 
         return view('admin', compact('stats', 'recentRequests'));
     }
 
-    public function showStaffDashboard()
+    public function showStaffDashboard(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureDashboardRole('staff')) {
+            return $redirect;
+        }
+
         $stats = $this->buildCommonStats();
         $recentRequests = $this->fetchRecentRequests(10);
         $recentNotifications = $this->fetchRecentNotifications(3);
@@ -26,11 +37,36 @@ class DashboardController extends Controller
         return view('staff', compact('stats', 'recentRequests', 'recentNotifications'));
     }
 
-    public function showTechnicianDashboard()
+    public function showTechnicianDashboard(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureDashboardRole('technician')) {
+            return $redirect;
+        }
+
         $stats = $this->buildCommonStats();
 
         return view('technician', compact('stats'));
+    }
+
+    /**
+     * Ensure dashboard pages only render for an authenticated user matching that role.
+     */
+    private function ensureDashboardRole(string $expectedRole): ?RedirectResponse
+    {
+        if (! Auth::check()) {
+            return redirect('/');
+        }
+
+        $activeRole = User::activeRole();
+        if ($activeRole === '') {
+            return redirect('/');
+        }
+
+        if ($activeRole !== $expectedRole) {
+            return redirect('/'.$activeRole);
+        }
+
+        return null;
     }
 
     /**

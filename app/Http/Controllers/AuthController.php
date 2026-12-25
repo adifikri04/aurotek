@@ -36,9 +36,19 @@ class AuthController extends Controller
                 $uiRole = strtolower($request->role);
 
                 if ($dbRole === $uiRole || ($uiRole === 'technician' && $dbRole === 'staff')) {
+                    $intendedUrl = $request->session()->pull('url.intended');
+
+                    // Replace any previous user session cleanly to prevent cross-account bleed
+                    if (Auth::check()) {
+                        Auth::logout();
+                    }
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+
                     // Log the user in via Laravel Session and persist the selected workspace role
                     Auth::login($user);
                     session(['active_role' => $uiRole]);
+                    $request->session()->save();
 
                     $redirectUrl = 'staff';
                     if ($uiRole === 'admin') {
@@ -47,10 +57,9 @@ class AuthController extends Controller
                         $redirectUrl = 'technician';
                     }
 
-                    $intendedUrl = session()->pull('url.intended');
-
                     return response()->json([
                         'status' => 'success',
+                        'role' => $uiRole,
                         'redirect' => $redirectUrl,
                         'redirect_url' => is_string($intendedUrl) && $intendedUrl !== '' ? $intendedUrl : null,
                     ]);
@@ -61,5 +70,21 @@ class AuthController extends Controller
         }
 
         return response()->json(['status' => 'error', 'message' => 'Invalid Email or Password.']);
+    }
+
+    /**
+     * Log out the authenticated user and clear session state.
+     */
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'redirect' => '/']);
+        }
+
+        return redirect('/');
     }
 }
