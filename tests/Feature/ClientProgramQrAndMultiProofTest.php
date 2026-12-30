@@ -269,6 +269,7 @@ class ClientProgramQrAndMultiProofTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Kem Kepimpinan High Rope')
             ->assertSee('SMK Tanjung Malim')
-            ->assertSee('SET A - Kong Seat Harness');
+            ->assertSee('SET A - Kong Seat Harness')
+            ->assertDontSee('unit(s)');
     }
 }

@@ -89,7 +89,7 @@
                                     <th class="px-6 py-3">Activity Date</th>
                                     <th class="px-6 py-3">Equipment / Set</th>
                                     <th class="px-6 py-3">Program / Agency</th>
-                                    <th class="px-6 py-3">Cycles / Units</th>
+                                    <th class="px-6 py-3">Usage Added</th>
                                     <th class="px-6 py-3">Source</th>
                                     <th class="px-6 py-3">Logged By</th>
                                 </tr>

@@ -277,8 +277,8 @@
         }
 
         function renderBatchQueue() {
-            const totalUnits = batchItems.reduce((sum, it) => sum + ((it.group_size || 1) * (it.added_usage || 1)), 0);
-            batchCountEl.textContent = `${batchItems.length} QR item(s) • ${totalUnits} unit(s)`;
+            const totalUses = batchItems.reduce((sum, it) => sum + (it.added_usage || 1), 0);
+            batchCountEl.textContent = `${batchItems.length} QR item(s) • ${totalUses} use(s)`;
             submitBatchText.textContent = `Log Usage for All Scanned Items (${batchItems.length})`;
             submitBatchBtn.disabled = !activeProgram || batchItems.length === 0;
             clearBatchBtn.classList.toggle('hidden', batchItems.length === 0);
@@ -432,7 +432,10 @@
                     const alertNote = result.alerts_triggered > 0
                         ? ` (${result.alerts_triggered} item(s) hit Poor threshold & generated alert tickets!)`
                         : '';
-                    showStatus(`Batch logged ${result.logged_count} scan(s) covering ${result.total_units} equipment unit(s) for "${activeProgram.program_name}" (${activeProgram.activity_date}).${alertNote}`);
+                    const loggedUses = Array.isArray(result.results)
+                        ? result.results.reduce((sum, r) => sum + (r.added_usage || 1), 0)
+                        : batchItems.reduce((sum, i) => sum + (i.added_usage || 1), 0);
+                    showStatus(`Batch logged ${result.logged_count} item(s) (+${loggedUses} use(s)) for "${activeProgram.program_name}" (${activeProgram.activity_date}).${alertNote}`);
                     batchItems = [];
                     renderBatchQueue();
                 } else {

@@ -972,7 +972,7 @@ window.loadUsageHistory = async function() {
                     <td class="px-6 py-4 text-xs font-mono font-bold text-slate-700">${escapeHtml(log.activity_date || 'N/A')}</td>
                     <td class="px-6 py-4 text-sm font-semibold text-emerald-950">${escapeHtml(log.equipment_name || '#EQ-' + log.equipment_id)}</td>
                     <td class="px-6 py-4 text-xs">${progHtml}</td>
-                    <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} (${log.units_count} units)</td>
+                    <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} ${log.added_usage === 1 ? 'use' : 'uses'}</td>
                     <td class="px-6 py-4">${srcBadge}</td>
                     <td class="px-6 py-4 text-xs text-slate-500">${escapeHtml(log.logged_by_name || 'System')}</td>
                 </tr>

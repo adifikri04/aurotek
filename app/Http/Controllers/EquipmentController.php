@@ -385,6 +385,7 @@ class EquipmentController extends Controller
                     'name' => $fresh->name,
                     'serial_number' => $fresh->serial_number,
                     'group_size' => $groupSize,
+                    'added_usage' => $added,
                     'units_logged' => $groupSize * $added,
                     'usage_count' => $fresh->usage_count,
                     'max_usage_limit' => $fresh->max_usage_limit,

@@ -170,11 +170,11 @@
             </div>
             <div class="bg-surface-container-lowest p-6 rounded-xl border border-surface-container-high shadow-sm">
                 <div class="flex items-center justify-between mb-3">
-                    <span class="material-symbols-outlined text-3xl text-emerald-700">groups</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Incl. 10-Item Sets</span>
+                    <span class="material-symbols-outlined text-3xl text-emerald-700">qr_code_2</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">QR Scanner &amp; Tags</span>
                 </div>
-                <h4 class="text-sm font-bold text-on-surface-variant">Units Deployed</h4>
-                <p id="statUsageUnitsDeployed" class="text-3xl font-extrabold text-emerald-950 mt-1">--</p>
+                <h4 class="text-sm font-bold text-on-surface-variant">QR Usage Logs</h4>
+                <p id="statUsageQrLogs" class="text-3xl font-extrabold text-emerald-950 mt-1">--</p>
             </div>
             <div class="bg-surface-container-lowest p-6 rounded-xl border border-surface-container-high shadow-sm">
                 <div class="flex items-center justify-between mb-3">
@@ -201,7 +201,7 @@
                             <th class="px-6 py-3">Date</th>
                             <th class="px-6 py-3">Equipment / Set</th>
                             <th class="px-6 py-3">Program &amp; Agency</th>
-                            <th class="px-6 py-3">Added / Units</th>
+                            <th class="px-6 py-3">Usage Added</th>
                             <th class="px-6 py-3">Source</th>
                             <th class="px-6 py-3">Logged By</th>
                         </tr>
@@ -360,7 +360,7 @@
                     'Usage Period: ' + date_range.formatted + ' • Category: ' + (category_label || 'All Categories');
                 document.getElementById('statUsageTotalLogs').textContent = summary.total_logs;
                 document.getElementById('statUsageTotalCycles').textContent = summary.total_cycles;
-                document.getElementById('statUsageUnitsDeployed').textContent = summary.total_units_deployed;
+                document.getElementById('statUsageQrLogs').textContent = summary.qr_logs_count;
                 document.getElementById('statUsagePrograms').textContent = summary.unique_programs;
 
                 document.getElementById('usagePreviewCountBadge').textContent = logs.length + (logs.length === 1 ? ' log' : ' logs');
@@ -380,7 +380,7 @@
                             <td class="px-6 py-4 text-xs font-mono font-bold text-slate-700">${escapeText(log.activity_date || 'N/A')}</td>
                             <td class="px-6 py-4 text-sm font-semibold text-slate-800">${escapeText(log.equipment_name || 'Equipment')}</td>
                             <td class="px-6 py-4 text-xs">${prog}</td>
-                            <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} (${log.units_count} units)</td>
+                            <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} ${log.added_usage === 1 ? 'use' : 'uses'}</td>
                             <td class="px-6 py-4 text-xs font-bold text-slate-600">${escapeText(srcLabel)}</td>
                             <td class="px-6 py-4 text-xs text-slate-500">${escapeText(log.logged_by_name || 'System')}</td>
                         </tr>

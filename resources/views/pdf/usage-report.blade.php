@@ -38,8 +38,7 @@
     <div class="summary">
         <div class="summary-title">Usage Executive Summary ({{ $period['label'] }} — {{ $selectedCategoryLabel }})</div>
         Total Usage Log Entries: {{ $summary['total_logs'] }} (QR: {{ $summary['qr_logs_count'] }}, Manual: {{ $summary['manual_logs_count'] }})<br>
-        Total Usage Cycles Added: {{ $summary['total_cycles'] }}<br>
-        Total Equipment Units Deployed (Including Grouped Sets): {{ $summary['total_units_deployed'] }}<br>
+        Total Usage Logged: {{ $summary['total_cycles'] }} time(s)<br>
         Unique Programs Recorded (Borang A1): {{ $summary['unique_programs'] }}
     </div>
 
@@ -51,7 +50,7 @@
                 <th>Equipment / Set</th>
                 <th>Category</th>
                 <th>Program / Agency (Bahagian A &amp; C)</th>
-                <th>Cycles / Units</th>
+                <th>Usage Added</th>
                 <th>Source</th>
                 <th>Logged By</th>
             </tr>
@@ -83,7 +82,7 @@
                         <span style="color: #999;">Manual / Direct QR</span>
                     @endif
                 </td>
-                <td>+{{ $log->added_usage }} cycle(s)<br><span style="font-size: 9px; color: #555;">{{ $log->units_count }} unit(s)</span></td>
+                <td>+{{ $log->added_usage }} {{ $log->added_usage === 1 ? 'use' : 'uses' }}</td>
                 <td>{{ $log->source === 'qr_batch' ? 'QR Batch' : ($log->source === 'qr_direct' ? 'QR Scan' : 'Manual') }}</td>
                 <td>{{ $log->logged_by_name ?? 'System' }}</td>
             </tr>
