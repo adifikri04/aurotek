@@ -14,12 +14,16 @@
         </div>
         <a href="/qr-scanner" class="px-4 py-2 bg-surface-container-lowest border border-outline-variant/50 rounded-lg text-xs font-bold text-primary hover:bg-primary/5 transition-colors inline-flex items-center gap-1.5 shrink-0">
             <span class="material-symbols-outlined text-sm">qr_code_scanner</span>
-            Scan Next
+            Multi-QR Program Scanner
         </a>
     </div>
 
-    @if($equipment->serial_number || $equipment->size)
     <div class="flex flex-wrap gap-2">
+        @if(($equipment->group_size ?? 1) > 1)
+        <span class="px-3 py-1 bg-emerald-900 text-white rounded-full text-xs font-bold">
+            Group Set: {{ $equipment->group_size }} Units / Scan
+        </span>
+        @endif
         @if($equipment->serial_number)
         <span class="px-3 py-1 bg-surface-container-lowest border border-outline-variant/40 rounded-full text-xs font-bold text-emerald-950">
             No. Siri: {{ $equipment->serial_number }}
@@ -31,7 +35,6 @@
         </span>
         @endif
     </div>
-    @endif
 
     <!-- Safety Alert if Poor or Under Maintenance -->
     @php
@@ -72,8 +75,13 @@
             <div id="qrUsageBar" class="{{ $barClass }} h-3 rounded-full transition-all duration-300" style="width: {{ $percent }}%"></div>
         </div>
 
+        <div>
+            <label for="qr_activity_date" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Usage / Activity Date</label>
+            <input type="date" id="qr_activity_date" value="{{ date('Y-m-d') }}" class="w-full sm:w-56 bg-surface-container-high border-none rounded-lg py-2 px-3 text-sm font-semibold focus:ring-2 focus:ring-primary/20">
+        </div>
+
         <!-- 1-Tap Quick Actions -->
-        <div class="space-y-3 pt-2">
+        <div class="space-y-3 pt-1">
             <span class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant">Quick Log</span>
             <div class="grid grid-cols-3 gap-2 sm:gap-3">
                 <button type="button" onclick="submitQrUsage(1)" class="qr-log-btn py-3.5 px-2 aurora-gradient text-white font-bold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition-all text-xs sm:text-sm whitespace-nowrap">
@@ -100,6 +108,35 @@
         </form>
     </div>
 
+    @if(($equipment->group_size ?? 1) > 1 && is_array($equipment->group_items) && count($equipment->group_items) > 0)
+    <div class="bg-surface-container-lowest rounded-2xl p-5 border border-surface-container-high shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+            <h4 class="font-headline font-bold text-sm text-emerald-950">Included Set Units ({{ count($equipment->group_items) }} Pairs Covered Per Scan)</h4>
+            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">1 Scan = All {{ count($equipment->group_items) }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="text-slate-500 border-b border-slate-200">
+                        <th class="py-2 pr-3">Code</th>
+                        <th class="py-2 pr-3">Seat Harness Tag</th>
+                        <th class="py-2">Helmet Code</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach($equipment->group_items as $member)
+                    <tr>
+                        <td class="py-1.5 pr-3 font-bold text-emerald-950">{{ $member['set_code'] ?? '' }}</td>
+                        <td class="py-1.5 pr-3 font-mono text-slate-700">{{ $member['harness_tag'] ?? '' }}</td>
+                        <td class="py-1.5 font-mono text-slate-700">{{ $member['helmet_code'] ?? '' }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <!-- Bottom Shortcuts -->
     <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
         <a href="/submit-request?equipment_id={{ $equipment->equipment_id }}" class="px-4 py-2.5 bg-surface-container-lowest border border-error/40 text-error font-bold text-xs rounded-lg hover:bg-error hover:text-white transition-all inline-flex items-center gap-1.5">
@@ -117,6 +154,7 @@
     window.submitQrUsage = async function(amount) {
         const buttons = document.querySelectorAll('.qr-log-btn');
         const feedback = document.getElementById('qrFeedbackBanner');
+        const activityDate = document.getElementById('qr_activity_date')?.value || '';
         buttons.forEach(b => b.disabled = true);
 
         try {
@@ -128,7 +166,7 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
                 },
-                body: JSON.stringify({ added_usage: amount })
+                body: JSON.stringify({ added_usage: amount, activity_date: activityDate })
             });
 
             const result = await res.json();
@@ -154,8 +192,8 @@
                     ? 'rounded-xl p-4 text-sm font-semibold shadow-sm bg-error-container text-on-error-container border border-error/30'
                     : 'rounded-xl p-4 text-sm font-semibold shadow-sm bg-primary-fixed text-on-primary-fixed border border-primary/20';
                 feedback.textContent = result.alert
-                    ? `Logged +${amount} usage. ALERT: Usage limit reached — automated maintenance ticket generated!`
-                    : `Logged +${amount} usage successfully! Current usage: ${eq.usage_count} / ${eq.max_usage_limit}.`;
+                    ? `Logged +${amount} usage (${activityDate || 'today'}). ALERT: Usage limit reached — automated maintenance ticket generated!`
+                    : `Logged +${amount} usage (${activityDate || 'today'}) successfully! Current usage: ${eq.usage_count} / ${eq.max_usage_limit}.`;
                 feedback.classList.remove('hidden');
             } else {
                 feedback.className = 'rounded-xl p-4 text-sm font-semibold shadow-sm bg-error-container text-on-error-container';

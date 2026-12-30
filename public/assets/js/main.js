@@ -477,12 +477,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 statusBadge = `<span class="px-3 py-1 bg-surface-container-high text-on-surface text-[10px] font-black uppercase tracking-wider rounded-full">${escapeHtml(eq.status)}</span>`;
             }
 
-            const proofBadge = eq.proof_path
-                ? `<a href="/uploads/${escapeHtml(eq.proof_path)}" target="_blank" class="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"><span class="material-symbols-outlined text-[13px]">attach_file</span>${escapeHtml(eq.proof_name || 'View Proof')}</a>`
+            const proofs = Array.isArray(eq.proofs) && eq.proofs.length > 0
+                ? eq.proofs
+                : (eq.proof_path ? [{ file_path: eq.proof_path, file_name: eq.proof_name || 'View Proof' }] : []);
+            const proofBadge = proofs.length > 0
+                ? `<div class="flex flex-wrap gap-2 mt-1">${proofs.map(p => `<a href="/uploads/${escapeHtml(p.file_path)}" target="_blank" class="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px]">attach_file</span>${escapeHtml(p.file_name || 'View Proof')}</a>`).join('')}</div>`
                 : '';
 
             const metaParts = [eq.category];
             if (eq.size) metaParts.push('Size: ' + eq.size);
+            if ((eq.group_size || 1) > 1) metaParts.push(`Group Set: ${eq.group_size} Pairs`);
             const serialCell = eq.serial_number
                 ? `<span class="font-mono text-xs font-bold text-emerald-950 bg-slate-100/80 px-2.5 py-1 rounded border border-slate-200/60">${escapeHtml(eq.serial_number)}</span>`
                 : '<span class="text-xs text-slate-400">—</span>';
@@ -534,6 +538,78 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Inventory CRUD Functions
+let selectedEquipmentFiles = [];
+
+function renderSelectedEquipmentFilesPreview() {
+    const previewEl = document.getElementById('eq_selected_files_preview');
+    if (!previewEl) return;
+    if (selectedEquipmentFiles.length === 0) {
+        previewEl.innerHTML = '';
+        previewEl.classList.add('hidden');
+        return;
+    }
+
+    previewEl.innerHTML = `<div class="text-[11px] font-bold text-emerald-800">Files queued to upload (${selectedEquipmentFiles.length}):</div>` +
+        selectedEquipmentFiles.map((file, idx) => `
+            <div class="flex items-center justify-between gap-2 bg-emerald-50/70 px-2.5 py-1 rounded border border-emerald-200/70">
+                <span class="truncate text-emerald-950 font-medium">${escapeHtml(file.name)}</span>
+                <button type="button" onclick="removeQueuedEquipmentFile(${idx})" class="text-error font-bold hover:underline shrink-0">Remove</button>
+            </div>
+        `).join('');
+    previewEl.classList.remove('hidden');
+}
+
+window.removeQueuedEquipmentFile = function(idx) {
+    selectedEquipmentFiles.splice(idx, 1);
+    renderSelectedEquipmentFilesPreview();
+};
+
+function renderExistingEquipmentProofs(equipmentId, proofs) {
+    const container = document.getElementById('eq_existing_proof');
+    if (!container) return;
+    const list = Array.isArray(proofs) ? proofs : [];
+    if (list.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+    }
+
+    container.innerHTML = `<div class="text-[11px] font-bold text-slate-500">Current uploaded proofs (${list.length}):</div>` +
+        list.map(p => `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+                <a href="/uploads/${escapeHtml(p.file_path)}" target="_blank" class="text-primary font-bold hover:underline inline-flex items-center gap-1 truncate">
+                    <span class="material-symbols-outlined text-[14px]">attach_file</span>${escapeHtml(p.file_name || 'View Attachment')}
+                </a>
+                ${p.proof_id ? `<button type="button" onclick="deleteExistingEquipmentProof(${equipmentId}, ${p.proof_id})" class="text-error font-bold hover:underline shrink-0">Delete</button>` : ''}
+            </div>
+        `).join('');
+    container.classList.remove('hidden');
+}
+
+window.deleteExistingEquipmentProof = async function(equipmentId, proofId) {
+    if (!confirm('Remove this attached file?')) return;
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch(`/api/inventory/${equipmentId}/proofs/${proofId}`, {
+            method: 'DELETE',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+        });
+        const result = await res.json();
+        if (result.status === 'success' && result.data) {
+            renderExistingEquipmentProofs(equipmentId, result.data.proofs || []);
+            const idx = inventoryEquipmentData.findIndex(item => item.equipment_id === equipmentId);
+            if (idx !== -1) {
+                inventoryEquipmentData[idx] = result.data;
+                window.renderInventoryTable();
+            }
+        } else {
+            alert(result.message || 'Unable to delete attachment.');
+        }
+    } catch (err) {
+        console.error(err);
+    }
+};
+
 window.openEquipmentModal = function(eq = null) {
     if (!eq && !['admin', 'staff'].includes(getCurrentUserRole())) {
         return;
@@ -544,6 +620,8 @@ window.openEquipmentModal = function(eq = null) {
     
     if (modal && form) {
         modal.classList.remove('hidden');
+        selectedEquipmentFiles = [];
+        renderSelectedEquipmentFilesPreview();
         const proofInput = document.getElementById('eq_proof');
         if (proofInput) proofInput.value = '';
 
@@ -559,12 +637,15 @@ window.openEquipmentModal = function(eq = null) {
             if (serialEl) serialEl.value = eq.serial_number || '';
             const sizeEl = document.getElementById('eq_size');
             if (sizeEl) sizeEl.value = eq.size || '';
-            renderProofLink('eq_existing_proof', eq.proof_path, eq.proof_name, 'Current receipt/proof:');
+            const proofs = Array.isArray(eq.proofs) && eq.proofs.length > 0
+                ? eq.proofs
+                : (eq.proof_path ? [{ proof_id: null, file_path: eq.proof_path, file_name: eq.proof_name || 'Attachment' }] : []);
+            renderExistingEquipmentProofs(eq.equipment_id, proofs);
         } else {
             document.getElementById('modalTitle').innerText = 'Add New Equipment';
             form.reset();
             document.getElementById('eq_id').value = '';
-            renderProofLink('eq_existing_proof', null, null);
+            renderExistingEquipmentProofs(0, []);
         }
     }
 };
@@ -632,6 +713,17 @@ window.deleteEquipment = async function(id) {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    const proofInput = document.getElementById('eq_proof');
+    if (proofInput) {
+        proofInput.addEventListener('change', () => {
+            if (proofInput.files && proofInput.files.length > 0) {
+                Array.from(proofInput.files).forEach(file => selectedEquipmentFiles.push(file));
+                proofInput.value = '';
+                renderSelectedEquipmentFilesPreview();
+            }
+        });
+    }
+
     const equipmentForm = document.getElementById('equipmentForm');
     if (equipmentForm) {
         equipmentForm.addEventListener('submit', async function(e) {
@@ -648,9 +740,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const sizeEl = document.getElementById('eq_size');
             if (sizeEl) formData.append('size', sizeEl.value);
 
-            const proofInput = document.getElementById('eq_proof');
-            if (proofInput && proofInput.files && proofInput.files[0]) {
-                formData.append('proof', proofInput.files[0]);
+            selectedEquipmentFiles.forEach(file => {
+                formData.append('proofs[]', file);
+            });
+            if (selectedEquipmentFiles.length === 0 && proofInput && proofInput.files && proofInput.files.length > 0) {
+                Array.from(proofInput.files).forEach(file => formData.append('proofs[]', file));
             }
 
             const url = id ? '/api/inventory/' + id : '/api/inventory';
@@ -750,7 +844,10 @@ function renderUsageTable() {
             barColor = 'bg-amber-500';
         }
 
-        const sizeMeta = eq.size ? `Size: ${eq.size}` : '';
+        const sizeMetaParts = [];
+        if (eq.size) sizeMetaParts.push(`Size: ${eq.size}`);
+        if ((eq.group_size || 1) > 1) sizeMetaParts.push(`Group Set (${eq.group_size} Pairs per scan)`);
+        const sizeMeta = sizeMetaParts.join(' • ');
         const serialCell = eq.serial_number
             ? `<span class="font-mono text-xs font-bold text-emerald-950 bg-slate-100/80 px-2.5 py-1 rounded border border-slate-200/60">${escapeHtml(eq.serial_number)}</span>`
             : '<span class="text-xs text-slate-400">—</span>';
@@ -832,6 +929,60 @@ if (usageSearchInput) {
     });
 }
 
+window.loadUsageHistory = async function() {
+    const historyBody = document.getElementById('usageHistoryTableBody');
+    if (!historyBody) return;
+
+    const params = new URLSearchParams();
+    const startVal = document.getElementById('usageHistStartDate')?.value;
+    const endVal = document.getElementById('usageHistEndDate')?.value;
+    const sourceVal = document.getElementById('usageHistSourceFilter')?.value;
+    if (startVal) params.set('start_date', startVal);
+    if (endVal) params.set('end_date', endVal);
+    if (sourceVal && sourceVal !== 'all') params.set('source', sourceVal);
+
+    try {
+        const res = await fetch('/api/usage-logs?' + params.toString(), {
+            headers: { 'Accept': 'application/json' }
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+            historyBody.innerHTML = '<tr><td colspan="6" class="px-6 py-5 text-center text-slate-500 text-sm">Unable to load usage history.</td></tr>';
+            return;
+        }
+
+        const logs = result.data || [];
+        if (logs.length === 0) {
+            historyBody.innerHTML = '<tr><td colspan="6" class="px-6 py-5 text-center text-slate-500 text-sm">No usage history records found for the selected filter.</td></tr>';
+            return;
+        }
+
+        historyBody.innerHTML = logs.map(log => {
+            const progHtml = log.program_name
+                ? `<div class="font-semibold text-emerald-950">${escapeHtml(log.program_name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(log.agency_name || '')}${log.participant_count ? ' • ' + log.participant_count + ' peserta' : ''}</div>`
+                : '<span class="text-xs text-slate-400">—</span>';
+            const srcBadge = log.source === 'qr_batch'
+                ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-bold">QR Batch</span>'
+                : (log.source === 'qr_direct'
+                    ? '<span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[10px] font-bold">QR Scan</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Manual</span>');
+
+            return `
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                    <td class="px-6 py-4 text-xs font-mono font-bold text-slate-700">${escapeHtml(log.activity_date || 'N/A')}</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-emerald-950">${escapeHtml(log.equipment_name || '#EQ-' + log.equipment_id)}</td>
+                    <td class="px-6 py-4 text-xs">${progHtml}</td>
+                    <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} (${log.units_count} units)</td>
+                    <td class="px-6 py-4">${srcBadge}</td>
+                    <td class="px-6 py-4 text-xs text-slate-500">${escapeHtml(log.logged_by_name || 'System')}</td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error('Error loading usage history:', err);
+    }
+};
+
 if (usageTableBody) {
     fetch('/api/inventory')
         .then(res => res.json())
@@ -842,6 +993,7 @@ if (usageTableBody) {
             }
         })
         .catch(err => console.error("Error fetching usage data:", err));
+    window.loadUsageHistory();
 }
 
 // Usage Modal Logic
@@ -852,6 +1004,10 @@ window.openUsageModal = function(eq) {
         document.getElementById('usage_eq_name').innerText = eq.name + ' (#EQ-' + eq.equipment_id + ')';
         document.getElementById('usage_eq_current').innerText = 'Current Usage: ' + eq.usage_count + ' / ' + eq.max_usage_limit;
         document.getElementById('usage_add_amount').value = '';
+        const dateEl = document.getElementById('usage_activity_date');
+        if (dateEl && !dateEl.value) {
+            dateEl.value = new Date().toISOString().slice(0, 10);
+        }
         modal.classList.remove('hidden');
     }
 };
@@ -870,6 +1026,7 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const id = document.getElementById('usage_eq_id').value;
             const added_amount = document.getElementById('usage_add_amount').value;
+            const activity_date = document.getElementById('usage_activity_date')?.value || '';
             
             try {
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -879,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken
                     },
-                    body: JSON.stringify({ added_usage: added_amount })
+                    body: JSON.stringify({ added_usage: added_amount, activity_date })
                 });
                 
                 const result = await response.json();

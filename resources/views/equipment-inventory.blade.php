@@ -157,9 +157,10 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Purchase / Payment Proof <span class="text-slate-400 font-normal normal-case">(Optional — Receipt, Invoice, PDF/Image)</span></label>
-                            <input type="file" id="eq_proof" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
-                            <div id="eq_existing_proof" class="hidden mt-1.5 text-xs"></div>
+                            <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Purchase / Payment Proofs <span class="text-slate-400 font-normal normal-case">(Optional — Upload 1 or More PDF/Image Files)</span></label>
+                            <input type="file" id="eq_proof" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
+                            <div id="eq_selected_files_preview" class="hidden mt-2 space-y-1 text-xs"></div>
+                            <div id="eq_existing_proof" class="hidden mt-2 space-y-1 text-xs"></div>
                         </div>
                         
                         <div class="pt-4 flex justify-end gap-3">

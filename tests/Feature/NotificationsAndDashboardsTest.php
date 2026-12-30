@@ -35,6 +35,8 @@ class NotificationsAndDashboardsTest extends TestCase
             $table->integer('usage_count')->default(0);
             $table->integer('max_usage_limit')->default(100);
             $table->string('geographical_area')->nullable();
+            $table->integer('group_size')->default(1);
+            $table->text('group_items')->nullable();
         });
 
         Schema::create('maintenance_requests', function (Blueprint $table): void {
@@ -418,11 +420,12 @@ class NotificationsAndDashboardsTest extends TestCase
         $this->seed(EquipmentSeeder::class);
         $this->seed(EquipmentSeeder::class);
 
-        $this->assertSame(347, DB::table('equipment')->count());
+        $this->assertSame(271, DB::table('equipment')->count());
         $this->assertSame(30, DB::table('equipment')->where('name', 'like', 'Kayak #%')->count());
         $this->assertSame(10, DB::table('equipment')->where('name', 'like', 'All-Terrain Vehicle (ATV)%')->count());
+        $this->assertSame(4, DB::table('equipment')->where('group_size', 10)->count());
         $this->assertSame(70, DB::table('equipment')->where('status', 'Poor')->count());
-        $this->assertSame(277, DB::table('equipment')->where('status', 'Good')->count());
+        $this->assertSame(201, DB::table('equipment')->where('status', 'Good')->count());
     }
 
     public function test_staff_login_and_manage_requests_stay_isolated_from_prior_admin_session(): void

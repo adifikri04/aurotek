@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -251,6 +252,179 @@ class ReportController extends Controller
             'equipment' => $equipment,
             'requests' => $requests,
             'requestCountsByEquipment' => $requestCountsByEquipment,
+            'summary' => $summary,
+        ];
+    }
+
+    /**
+     * Generate printable separated equipment usage report (with activity dates and program details).
+     */
+    public function generateUsageReport(Request $request): View
+    {
+        if (! User::canExportReports()) {
+            abort(403, 'Unauthorized. Only administrators can export usage reports.');
+        }
+
+        $reportData = $this->buildUsageReportData(
+            (string) $request->query('period', 'monthly'),
+            (string) $request->query('category', 'all'),
+            $request->query('start_date'),
+            $request->query('end_date')
+        );
+
+        return view('pdf.usage-report', $reportData);
+    }
+
+    /**
+     * Return separated equipment usage summary metrics and dated usage logs (Admin only).
+     */
+    public function getUsageSummary(Request $request): JsonResponse
+    {
+        if (! User::canExportReports()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized. Only administrators can access usage reports.',
+            ], 403);
+        }
+
+        try {
+            $reportData = $this->buildUsageReportData(
+                (string) $request->query('period', 'monthly'),
+                (string) $request->query('category', 'all'),
+                $request->query('start_date'),
+                $request->query('end_date')
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'data' => [
+                    'period' => $reportData['period'],
+                    'category' => $reportData['selectedCategory'],
+                    'category_label' => $reportData['selectedCategoryLabel'],
+                    'categories' => $reportData['categories'],
+                    'date_range' => [
+                        'start' => $reportData['startDate']->toDateString(),
+                        'end' => $reportData['endDate']->toDateString(),
+                        'formatted' => $reportData['dateRangeFormatted'],
+                    ],
+                    'summary' => $reportData['summary'],
+                    'logs' => $reportData['logs'],
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Failed to load usage report: '.$e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Build dated usage log dataset, program count, and unit totals for the Usage Report.
+     *
+     * @return array{
+     *     period: array{key: string, label: string, title: string, months: int},
+     *     selectedCategory: string,
+     *     selectedCategoryLabel: string,
+     *     categories: Collection<int, string>,
+     *     startDate: Carbon,
+     *     endDate: Carbon,
+     *     dateRangeFormatted: string,
+     *     generatedBy: string,
+     *     logs: Collection<int, object>,
+     *     summary: array{
+     *         total_logs: int,
+     *         total_cycles: int,
+     *         total_units_deployed: int,
+     *         unique_programs: int,
+     *         qr_logs_count: int,
+     *         manual_logs_count: int
+     *     }
+     * }
+     */
+    private function buildUsageReportData(
+        string $rawPeriod,
+        string $rawCategory = 'all',
+        ?string $customStart = null,
+        ?string $customEnd = null
+    ): array {
+        $period = $this->resolvePeriod($rawPeriod);
+        $selectedCategory = trim($rawCategory);
+        if ($selectedCategory === '' || strtolower($selectedCategory) === 'all') {
+            $selectedCategory = 'all';
+        }
+        $selectedCategoryLabel = $selectedCategory === 'all' ? 'All Categories' : $selectedCategory;
+
+        $endDate = $customEnd ? Carbon::parse($customEnd)->endOfDay() : Carbon::now();
+        $startDate = $customStart
+            ? Carbon::parse($customStart)->startOfDay()
+            : $endDate->copy()->subMonthsNoOverflow($period['months'])->startOfDay();
+        $dateRangeFormatted = $startDate->format('M j, Y').' – '.$endDate->format('M j, Y');
+
+        $categories = Equipment::query()
+            ->select('category')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category')
+            ->filter()
+            ->values();
+
+        $logs = collect();
+        if (Schema::hasTable('usage_logs')) {
+            $query = DB::table('usage_logs as u')
+                ->leftJoin('equipment as e', 'u.equipment_id', '=', 'e.equipment_id')
+                ->select(
+                    'u.*',
+                    'e.name as equipment_name',
+                    'e.category as equipment_category',
+                    'e.serial_number',
+                    'e.geographical_area',
+                    'e.group_size'
+                )
+                ->whereBetween('u.activity_date', [$startDate->toDateString(), $endDate->toDateString()]);
+
+            if ($selectedCategory !== 'all') {
+                $query->where('e.category', $selectedCategory);
+            }
+
+            $logs = $query
+                ->orderBy('u.activity_date', 'desc')
+                ->orderBy('u.usage_log_id', 'desc')
+                ->get();
+        }
+
+        $uniquePrograms = $logs
+            ->filter(fn (object $row): bool => ! empty($row->program_name))
+            ->map(fn (object $row): string => trim((string) $row->program_name).'|'.(string) $row->activity_date)
+            ->unique()
+            ->count();
+
+        $summary = [
+            'total_logs' => $logs->count(),
+            'total_cycles' => (int) $logs->sum('added_usage'),
+            'total_units_deployed' => (int) $logs->sum('units_count'),
+            'unique_programs' => $uniquePrograms,
+            'qr_logs_count' => $logs->whereIn('source', ['qr_direct', 'qr_batch'])->count(),
+            'manual_logs_count' => $logs->where('source', 'manual')->count(),
+        ];
+
+        $generatedBy = Auth::check() ? (string) Auth::user()->username : 'System Administrator';
+
+        return [
+            'period' => [
+                'key' => $period['key'],
+                'label' => $period['label'],
+                'title' => $period['label'].' Equipment Usage Report',
+                'months' => $period['months'],
+            ],
+            'selectedCategory' => $selectedCategory,
+            'selectedCategoryLabel' => $selectedCategoryLabel,
+            'categories' => $categories,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'dateRangeFormatted' => $dateRangeFormatted,
+            'generatedBy' => $generatedBy,
+            'logs' => $logs,
             'summary' => $summary,
         ];
     }

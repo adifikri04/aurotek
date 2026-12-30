@@ -92,6 +92,8 @@ class EquipmentSeeder extends Seeder
                     'usage_count' => 0,
                     'max_usage_limit' => $item['max_usage_limit'],
                     'geographical_area' => $item['geographical_area'],
+                    'group_size' => $item['group_size'] ?? 1,
+                    'group_items' => isset($item['group_items']) ? json_encode($item['group_items']) : null,
                 ];
             }
 
@@ -99,6 +101,92 @@ class EquipmentSeeder extends Seeder
                 DB::table('equipment')->insert($chunk);
             }
         });
+    }
+
+    /**
+     * Build the 4 grouped Kong Harness + Xinda Helmet sets (SET A - SET D, 10 pairs each).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function kongGroupSets(): array
+    {
+        $kongSets = [
+            ['SET A', 'A1', '264939 (0012)', 'XB (1)', 'Blue'],
+            ['SET A', 'A2', '264939 (0406)', 'XB (2)', 'Blue'],
+            ['SET A', 'A3', '264939 (0392)', 'XB (3)', 'Blue'],
+            ['SET A', 'A4', '264939 (0409)', 'XB (4)', 'Blue'],
+            ['SET A', 'A5', '264939 (0407)', 'XB (5)', 'Blue'],
+            ['SET A', 'A6', '264939 (0419)', 'XB (6)', 'Blue'],
+            ['SET A', 'A7', '264939 (0410)', 'XB (7)', 'Blue'],
+            ['SET A', 'A8', '264939 (0417)', 'XB (8)', 'Blue'],
+            ['SET A', 'A9', '264939 (0006)', 'XB (9)', 'Blue'],
+            ['SET A', 'A10', '264939 (0418)', 'XB (10)', 'Blue'],
+            ['SET B', 'B11', '264939 (0412)', 'XB (11)', 'Blue'],
+            ['SET B', 'B12', '264939 (0135)', 'XB (12)', 'Blue'],
+            ['SET B', 'B13', '264939 (0007)', 'XB (13)', 'Blue'],
+            ['SET B', 'B14', '264939 (0413)', 'XB (14)', 'Blue'],
+            ['SET B', 'B15', '264939 (0411)', 'XB (15)', 'Blue'],
+            ['SET B', 'B16', '264939 (0394)', 'XB (16)', 'Blue'],
+            ['SET B', 'B17', '264939 (0009)', 'XB (17)', 'Blue'],
+            ['SET B', 'B18', '264939 (0014)', 'XB (18)', 'Blue'],
+            ['SET B', 'B19', '264939 (0393)', 'XB (19)', 'Blue'],
+            ['SET B', 'B20', '264939 (0389)', 'XB (20)', 'Blue'],
+            ['SET C', 'C21', '264939 (0387)', 'XR (21)', 'Red'],
+            ['SET C', 'C22', '264939 (0382)', 'XR (22)', 'Red'],
+            ['SET C', 'C23', '264939 (0395)', 'XR (23)', 'Red'],
+            ['SET C', 'C24', '264939 (0391)', 'XR (24)', 'Red'],
+            ['SET C', 'C25', '264939 (0005)', 'XR (25)', 'Red'],
+            ['SET C', 'C26', '264939 (0388)', 'XR (26)', 'Red'],
+            ['SET C', 'C27', '264939 (0383)', 'XR (27)', 'Red'],
+            ['SET C', 'C28', '264939 (0415)', 'XR (28)', 'Red'],
+            ['SET C', 'C29', '264939 (0384)', 'XR (29)', 'Red'],
+            ['SET C', 'C30', '264939 (0416)', 'XR (30)', 'Red'],
+            ['SET D', 'D31', '264939 (0015)', 'XO (31)', 'Orange'],
+            ['SET D', 'D32', '264939 (0008)', 'XO (32)', 'Orange'],
+            ['SET D', 'D33', '264939 (0380)', 'XO (33)', 'Orange'],
+            ['SET D', 'D34', '264939 (0013)', 'XO (34)', 'Orange'],
+            ['SET D', 'D35', '264939 (0390)', 'XO (35)', 'Orange'],
+            ['SET D', 'D36', '264939 (0385)', 'XO (36)', 'Orange'],
+            ['SET D', 'D37', '264939 (0386)', 'XO (37)', 'Orange'],
+            ['SET D', 'D38', '264939 (0420)', 'XO (38)', 'Orange'],
+            ['SET D', 'D39', '264939 (0414)', 'XO (39)', 'Orange'],
+            ['SET D', 'D40', '264939 (0414)', 'XO (40)', 'Orange'],
+        ];
+
+        $grouped = [];
+        foreach ($kongSets as [$setGroup, $setCode, $harnessTag, $helmetCode, $helmetColor]) {
+            $grouped[$setGroup]['color'] = $helmetColor;
+            $grouped[$setGroup]['items'][] = [
+                'set_code' => $setCode,
+                'harness' => 'Seat Harness - Kong (Red Black)',
+                'harness_tag' => $harnessTag,
+                'helmet' => "Helmet - Xinda ({$helmetColor})",
+                'helmet_code' => $helmetCode,
+            ];
+        }
+
+        $sets = [];
+        foreach ($grouped as $setGroup => $info) {
+            $firstCode = $info['items'][0]['set_code'];
+            $lastCode = $info['items'][count($info['items']) - 1]['set_code'];
+            $firstHelmet = $info['items'][0]['helmet_code'];
+            $lastHelmet = $info['items'][count($info['items']) - 1]['helmet_code'];
+            $color = $info['color'];
+
+            $sets[] = [
+                'name' => "{$setGroup} - Kong Seat Harness & Xinda {$color} Helmet Set (10 Items)",
+                'category' => 'High Rope & Adventure',
+                'serial_number' => "{$setGroup} ({$firstCode}–{$lastCode} / {$firstHelmet}–{$lastHelmet})",
+                'size' => 'Free Size (10 Pairs)',
+                'geographical_area' => 'Adventure Park Gear House',
+                'max_usage_limit' => 200,
+                'status' => 'Good',
+                'group_size' => count($info['items']),
+                'group_items' => $info['items'],
+            ];
+        }
+
+        return $sets;
     }
 
     private function itemSignature(string $name, ?string $serialNumber, ?string $size): string
@@ -216,68 +304,9 @@ class EquipmentSeeder extends Seeder
             ];
         }
 
-        // Sheet 5: Set Kong (40 Seat Harnesses + 40 Xinda Helmets = 80 units)
-        $kongSets = [
-            ['SET A', 'A1', '264939 (0012)', 'XB (1)', 'Blue'],
-            ['SET A', 'A2', '264939 (0406)', 'XB (2)', 'Blue'],
-            ['SET A', 'A3', '264939 (0392)', 'XB (3)', 'Blue'],
-            ['SET A', 'A4', '264939 (0409)', 'XB (4)', 'Blue'],
-            ['SET A', 'A5', '264939 (0407)', 'XB (5)', 'Blue'],
-            ['SET A', 'A6', '264939 (0419)', 'XB (6)', 'Blue'],
-            ['SET A', 'A7', '264939 (0410)', 'XB (7)', 'Blue'],
-            ['SET A', 'A8', '264939 (0417)', 'XB (8)', 'Blue'],
-            ['SET A', 'A9', '264939 (0006)', 'XB (9)', 'Blue'],
-            ['SET A', 'A10', '264939 (0418)', 'XB (10)', 'Blue'],
-            ['SET B', 'B11', '264939 (0412)', 'XB (11)', 'Blue'],
-            ['SET B', 'B12', '264939 (0135)', 'XB (12)', 'Blue'],
-            ['SET B', 'B13', '264939 (0007)', 'XB (13)', 'Blue'],
-            ['SET B', 'B14', '264939 (0413)', 'XB (14)', 'Blue'],
-            ['SET B', 'B15', '264939 (0411)', 'XB (15)', 'Blue'],
-            ['SET B', 'B16', '264939 (0394)', 'XB (16)', 'Blue'],
-            ['SET B', 'B17', '264939 (0009)', 'XB (17)', 'Blue'],
-            ['SET B', 'B18', '264939 (0014)', 'XB (18)', 'Blue'],
-            ['SET B', 'B19', '264939 (0393)', 'XB (19)', 'Blue'],
-            ['SET B', 'B20', '264939 (0389)', 'XB (20)', 'Blue'],
-            ['SET C', 'C21', '264939 (0387)', 'XR (21)', 'Red'],
-            ['SET C', 'C22', '264939 (0382)', 'XR (22)', 'Red'],
-            ['SET C', 'C23', '264939 (0395)', 'XR (23)', 'Red'],
-            ['SET C', 'C24', '264939 (0391)', 'XR (24)', 'Red'],
-            ['SET C', 'C25', '264939 (0005)', 'XR (25)', 'Red'],
-            ['SET C', 'C26', '264939 (0388)', 'XR (26)', 'Red'],
-            ['SET C', 'C27', '264939 (0383)', 'XR (27)', 'Red'],
-            ['SET C', 'C28', '264939 (0415)', 'XR (28)', 'Red'],
-            ['SET C', 'C29', '264939 (0384)', 'XR (29)', 'Red'],
-            ['SET C', 'C30', '264939 (0416)', 'XR (30)', 'Red'],
-            ['SET D', 'D31', '264939 (0015)', 'XO (31)', 'Orange'],
-            ['SET D', 'D32', '264939 (0008)', 'XO (32)', 'Orange'],
-            ['SET D', 'D33', '264939 (0380)', 'XO (33)', 'Orange'],
-            ['SET D', 'D34', '264939 (0013)', 'XO (34)', 'Orange'],
-            ['SET D', 'D35', '264939 (0390)', 'XO (35)', 'Orange'],
-            ['SET D', 'D36', '264939 (0385)', 'XO (36)', 'Orange'],
-            ['SET D', 'D37', '264939 (0386)', 'XO (37)', 'Orange'],
-            ['SET D', 'D38', '264939 (0420)', 'XO (38)', 'Orange'],
-            ['SET D', 'D39', '264939 (0414)', 'XO (39)', 'Orange'],
-            ['SET D', 'D40', '264939 (0414)', 'XO (40)', 'Orange'],
-        ];
-        foreach ($kongSets as [$setGroup, $setCode, $harnessTag, $helmetCode, $helmetColor]) {
-            $items[] = [
-                'name' => "Seat Harness - Kong (Red Black) [{$setGroup} - {$setCode}]",
-                'category' => 'High Rope & Adventure',
-                'serial_number' => $harnessTag,
-                'size' => 'Free Size',
-                'geographical_area' => 'Adventure Park Gear House',
-                'max_usage_limit' => 200,
-                'status' => 'Good',
-            ];
-            $items[] = [
-                'name' => "Helmet - Xinda ({$helmetColor}) [{$setGroup} - {$setCode}]",
-                'category' => 'High Rope & Adventure',
-                'serial_number' => $helmetCode,
-                'size' => 'Free Size',
-                'geographical_area' => 'Adventure Park Gear House',
-                'max_usage_limit' => 250,
-                'status' => 'Good',
-            ];
+        // Sheet 5: Grouped Kong Harness & Xinda Helmet Sets (4 Groups: SET A - SET D, 10 items per group)
+        foreach (self::kongGroupSets() as $setItem) {
+            $items[] = $setItem;
         }
 
         // Sheet 8: Helmet Rock (9 Red + 45 Blue = 54 units)

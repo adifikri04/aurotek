@@ -61,6 +61,47 @@
                         </table>
                     </div>
                 </div>
+
+                <!-- Dated QR & Manual Usage History -->
+                <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-surface-container-high/50">
+                    <div class="px-6 py-4 border-b border-surface-container-high/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/60">
+                        <div>
+                            <h4 class="font-headline font-bold text-lg text-emerald-950">QR &amp; Manual Usage History</h4>
+                            <p class="text-xs text-slate-500">Every dated usage cycle recorded manually, via single QR, or via Program Batch QR scan.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="usageHistStartDate" aria-label="Filter usage from date" class="text-xs font-semibold bg-white border border-outline-variant/40 rounded-lg px-3 py-1.5 text-on-surface">
+                            <span class="text-xs text-slate-400">to</span>
+                            <input type="date" id="usageHistEndDate" aria-label="Filter usage to date" class="text-xs font-semibold bg-white border border-outline-variant/40 rounded-lg px-3 py-1.5 text-on-surface">
+                            <select id="usageHistSourceFilter" aria-label="Filter usage by source" class="text-xs font-bold bg-white border border-outline-variant/40 rounded-lg px-3 py-1.5 text-on-surface">
+                                <option value="all">All Sources</option>
+                                <option value="qr_batch">QR Batch (Program)</option>
+                                <option value="qr_direct">QR Single Scan</option>
+                                <option value="manual">Manual Log</option>
+                            </select>
+                            <button type="button" onclick="loadUsageHistory()" class="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:opacity-90">Filter</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-on-surface-variant font-label text-xs uppercase tracking-widest">
+                                    <th class="px-6 py-3">Activity Date</th>
+                                    <th class="px-6 py-3">Equipment / Set</th>
+                                    <th class="px-6 py-3">Program / Agency</th>
+                                    <th class="px-6 py-3">Cycles / Units</th>
+                                    <th class="px-6 py-3">Source</th>
+                                    <th class="px-6 py-3">Logged By</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usageHistoryTableBody" class="divide-y divide-surface-container-high">
+                                <tr>
+                                    <td colspan="6" class="px-6 py-5 text-center text-slate-500 text-sm">Loading usage history...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
             <!-- Log Usage Modal -->
             <div id="usageModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
@@ -80,7 +121,12 @@
                         </div>
                         
                         <div>
-                            <label class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Add Usage (Cycles/Hours)</label>
+                            <label for="usage_activity_date" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Usage Date</label>
+                            <input type="date" id="usage_activity_date" value="{{ date('Y-m-d') }}" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20">
+                        </div>
+
+                        <div>
+                            <label for="usage_add_amount" class="block text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Add Usage (Cycles/Hours)</label>
                             <input type="number" id="usage_add_amount" min="1" required class="w-full bg-surface-container-high border-none rounded py-2 px-3 text-sm focus:ring-2 focus:ring-primary/20" placeholder="e.g. 5">
                         </div>
                         

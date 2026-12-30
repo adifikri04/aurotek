@@ -22,20 +22,26 @@ Route::get('/api/manage-requests', [RequestController::class, 'getRequests']);
 Route::match(['put', 'post'], '/api/requests/{id}/status', [RequestController::class, 'updateStatus']);
 Route::get('/api/maintenance-history', [RequestController::class, 'getHistory']);
 
-// FR008: Report generation API
+// FR008: Report generation API (Maintenance & Usage separated)
 Route::get('/api/generate-monthly-report', [ReportController::class, 'generateMonthlyReport']);
 Route::get('/api/report-summary', [ReportController::class, 'getSummary']);
+Route::get('/api/generate-usage-report', [ReportController::class, 'generateUsageReport']);
+Route::get('/api/usage-report-summary', [ReportController::class, 'getUsageSummary']);
 
 // Inventory CRUD APIs
 Route::get('/api/inventory', [EquipmentController::class, 'index']);
 Route::post('/api/inventory', [EquipmentController::class, 'store']);
 Route::match(['put', 'post'], '/api/inventory/{id}', [EquipmentController::class, 'update']);
+Route::delete('/api/inventory/{id}/proofs/{proofId}', [EquipmentController::class, 'destroyProof']);
 Route::delete('/api/inventory/{id}', [EquipmentController::class, 'destroy']);
 Route::post('/api/inventory/{id}/usage', [EquipmentController::class, 'logUsage']);
+Route::get('/api/usage-logs', [EquipmentController::class, 'listUsageLogs']);
 
-// Per-item QR usage tracking
+// Per-item QR & Batch Program usage tracking
 Route::get('/qr/equipment/{token}', [EquipmentController::class, 'showQrUsage']);
+Route::get('/api/qr/equipment/{token}', [EquipmentController::class, 'lookupQrToken']);
 Route::post('/api/qr/equipment/{token}/usage', [EquipmentController::class, 'logQrUsage']);
+Route::post('/api/qr/batch-usage', [EquipmentController::class, 'batchQrUsage']);
 Route::get('/equipment-qr-tags', [EquipmentController::class, 'qrTagsSheet']);
 Route::get('/qr-scanner', [EquipmentController::class, 'qrScanner']);
 

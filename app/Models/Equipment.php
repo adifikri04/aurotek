@@ -24,5 +24,15 @@ class Equipment extends Model
         'geographical_area',
         'proof_path',
         'proof_name',
+        'group_size',
+        'group_items',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'group_size' => 'integer',
+            'group_items' => 'array',
+        ];
+    }
 }
