@@ -25,7 +25,7 @@ class EquipmentController extends Controller
         $proofsByEquipment = $this->loadProofsMap($equipment->pluck('equipment_id')->all());
 
         $payload = $equipment->map(function (Equipment $eq) use ($proofsByEquipment): array {
-            return $this->serializeEquipment($eq, $proofsByEquipment[$eq->equipment_id] ?? null);
+            return $this->serializeEquipment($eq, $proofsByEquipment[$eq->equipment_id] ?? []);
         });
 
         return response()->json(['status' => 'success', 'data' => $payload]);
