@@ -153,11 +153,14 @@ class RequestController extends Controller
         if (in_array($request->status, ['Completed', 'Resolved'])) {
             $updateData['completed_at'] = now();
 
-            // When maintenance is resolved, return the equipment status to 'Good'
+            // When maintenance is resolved, restore equipment to 'Good' and reset usage_count for the next cycle
             if ($maintenanceReq->equipment_id) {
                 DB::table('equipment')
                     ->where('equipment_id', $maintenanceReq->equipment_id)
-                    ->update(['status' => 'Good']);
+                    ->update([
+                        'status' => 'Good',
+                        'usage_count' => 0,
+                    ]);
             }
         } elseif ($request->status === 'In Progress') {
             if ($maintenanceReq->equipment_id) {

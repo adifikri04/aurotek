@@ -258,6 +258,12 @@ class NotificationsAndDashboardsTest extends TestCase
             ])
             ->assertStatus(200);
 
+        $this->assertDatabaseHas('equipment', [
+            'equipment_id' => 1,
+            'status' => 'Good',
+            'usage_count' => 0,
+        ]);
+
         // The Staff user who logged the usage receives the completion notification
         $this->actingAs($staff)
             ->getJson('/api/notifications')
