@@ -21,6 +21,6 @@ class EquipmentUsageSortTest extends TestCase
         $response->assertSee('onclick="clearUsageSearch()"', false);
         $response->assertSee('Current Usage');
         $response->assertSee('Serial No.');
-        $response->assertSee('main.js?v=19', false);
+        $response->assertSee('main.js?v=20', false);
     }
 }

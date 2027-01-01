@@ -17,7 +17,7 @@
     href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
     rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script src="{{ asset('assets/js/main.js') }}?v=19" defer></script>
+  <script src="{{ asset('assets/js/main.js') }}?v=20" defer></script>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",

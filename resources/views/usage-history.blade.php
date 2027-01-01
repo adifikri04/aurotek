@@ -59,4 +59,15 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.loadUsageHistory === 'function') {
+            window.loadUsageHistory();
+        }
+        document.getElementById('usageHistSourceFilter')?.addEventListener('change', () => window.loadUsageHistory?.());
+        document.getElementById('usageHistStartDate')?.addEventListener('change', () => window.loadUsageHistory?.());
+        document.getElementById('usageHistEndDate')?.addEventListener('change', () => window.loadUsageHistory?.());
+    });
+</script>
 @endsection
