@@ -996,6 +996,9 @@ if (usageTableBody) {
             }
         })
         .catch(err => console.error("Error fetching usage data:", err));
+}
+
+if (document.getElementById('usageHistoryTableBody')) {
     window.loadUsageHistory();
 }
 

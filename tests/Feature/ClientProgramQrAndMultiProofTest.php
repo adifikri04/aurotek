@@ -200,6 +200,9 @@ class ClientProgramQrAndMultiProofTest extends TestCase
         $this->assertNotNull($setA);
         $this->assertNotNull($kayak);
 
+        // Unauthenticated guest is redirected from /usage-history to /
+        $this->get('/usage-history')->assertRedirect('/');
+
         // QR scanner view renders Bahagian A & C form inputs
         $this->actingAs($this->staff)
             ->get('/qr-scanner')
@@ -245,6 +248,20 @@ class ClientProgramQrAndMultiProofTest extends TestCase
             'added_usage' => 2,
             'activity_date' => '2026-12-29',
         ])->assertStatus(200);
+
+        // Usage history button on /equipment-usage links to dedicated /usage-history page
+        $this->actingAs($this->staff)
+            ->get('/equipment-usage')
+            ->assertStatus(200)
+            ->assertSee('href="/usage-history"', false)
+            ->assertSee('Usage History')
+            ->assertDontSee('id="usageHistoryTableBody"', false);
+
+        $this->actingAs($this->staff)
+            ->get('/usage-history')
+            ->assertStatus(200)
+            ->assertSee('QR &amp; Manual Usage History', false)
+            ->assertSee('id="usageHistoryTableBody"', false);
 
         // Usage history API returns all 3 dated logs
         $this->actingAs($this->staff)

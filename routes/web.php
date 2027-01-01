@@ -94,6 +94,13 @@ Route::get('/equipment-inventory', function () {
 Route::get('/equipment-usage', function () {
     return view('equipment-usage');
 });
+Route::get('/usage-history', function () {
+    if (! Auth::check()) {
+        return redirect('/');
+    }
+
+    return view('usage-history');
+});
 Route::get('/maintenance-history', function () {
     if (! Auth::check()) {
         return redirect('/');
