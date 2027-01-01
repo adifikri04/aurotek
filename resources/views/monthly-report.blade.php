@@ -135,6 +135,10 @@
                     <option value="all">All Categories</option>
                 </select>
 
+                <select id="usageReportUserFilter" aria-label="Filter usage report by logged user" class="bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-4 py-2 text-xs font-bold text-on-surface shadow-sm">
+                    <option value="all">All Users</option>
+                </select>
+
                 <input type="date" id="usageReportStartDate" aria-label="Usage report start date" class="bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs font-semibold">
                 <input type="date" id="usageReportEndDate" aria-label="Usage report end date" class="bg-surface-container-lowest border border-outline-variant/40 rounded-lg px-3 py-2 text-xs font-semibold">
 
@@ -240,6 +244,7 @@
         const usagePanel = document.getElementById('usageReportPanel');
         const usageButtons = document.querySelectorAll('.usage-period-btn');
         const usageCategorySelect = document.getElementById('usageReportCategoryFilter');
+        const usageUserSelect = document.getElementById('usageReportUserFilter');
         const usageStartInput = document.getElementById('usageReportStartDate');
         const usageEndInput = document.getElementById('usageReportEndDate');
         const downloadUsageLink = document.getElementById('downloadUsageReportLink');
@@ -248,6 +253,7 @@
         let currentCategory = 'all';
         let currentUsagePeriod = 'monthly';
         let currentUsageCategory = 'all';
+        let currentUsageLoggedBy = 'all';
 
         function escapeText(value) {
             const div = document.createElement('div');
@@ -335,14 +341,24 @@
             }
         }
 
-        async function loadUsageReport(period, category) {
+        function populateUserOptions(selectEl, users, selected) {
+            if (!selectEl || !Array.isArray(users)) return;
+            const currentVal = selected || 'all';
+            selectEl.innerHTML = '<option value="all">All Users</option>' +
+                users.map(u => `<option value="${escapeText(u)}">${escapeText(u)}</option>`).join('');
+            selectEl.value = currentVal;
+        }
+
+        async function loadUsageReport(period, category, loggedBy) {
             currentUsagePeriod = period;
             currentUsageCategory = category || 'all';
+            currentUsageLoggedBy = loggedBy || 'all';
             setActiveUsageButton(currentUsagePeriod);
 
             const qs = new URLSearchParams({
                 period: currentUsagePeriod,
-                category: currentUsageCategory
+                category: currentUsageCategory,
+                logged_by: currentUsageLoggedBy
             });
             if (usageStartInput?.value) qs.set('start_date', usageStartInput.value);
             if (usageEndInput?.value) qs.set('end_date', usageEndInput.value);
@@ -354,10 +370,12 @@
                 const result = await res.json();
                 if (result.status !== 'success') return;
 
-                const { date_range, summary, logs, categories, category_label } = result.data;
+                const { date_range, summary, logs, categories, category_label, logged_by, logged_by_options } = result.data;
                 populateCategoryOptions(usageCategorySelect, categories, result.data.category);
+                populateUserOptions(usageUserSelect, logged_by_options, logged_by);
+                const userNote = (logged_by && logged_by !== 'all') ? ` • Logged By: ${logged_by}` : '';
                 document.getElementById('usageReportDateRangeLabel').textContent =
-                    'Usage Period: ' + date_range.formatted + ' • Category: ' + (category_label || 'All Categories');
+                    'Usage Period: ' + date_range.formatted + ' • Category: ' + (category_label || 'All Categories') + userNote;
                 document.getElementById('statUsageTotalLogs').textContent = summary.total_logs;
                 document.getElementById('statUsageTotalCycles').textContent = summary.total_cycles;
                 document.getElementById('statUsageQrLogs').textContent = summary.qr_logs_count;
@@ -375,6 +393,10 @@
                         ? `<div class="font-semibold text-emerald-950">${escapeText(log.program_name)}</div><div class="text-[11px] text-slate-500">${escapeText(log.agency_name || '')}${log.participant_count ? ' • ' + log.participant_count + ' peserta' : ''}</div>`
                         : '<span class="text-slate-400">—</span>';
                     const srcLabel = log.source === 'qr_batch' ? 'QR Batch' : (log.source === 'qr_direct' ? 'QR Scan' : 'Manual');
+                    const loggerName = log.logged_by_display || log.logged_by_name || 'System';
+                    const roleBadge = log.logged_by_role
+                        ? `<span class="inline-block px-2 py-0.5 mt-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase">${escapeText(log.logged_by_role)}</span>`
+                        : '';
                     return `
                         <tr class="hover:bg-slate-50/60 transition-colors">
                             <td class="px-6 py-4 text-xs font-mono font-bold text-slate-700">${escapeText(log.activity_date || 'N/A')}</td>
@@ -382,7 +404,10 @@
                             <td class="px-6 py-4 text-xs">${prog}</td>
                             <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} ${log.added_usage === 1 ? 'use' : 'uses'}</td>
                             <td class="px-6 py-4 text-xs font-bold text-slate-600">${escapeText(srcLabel)}</td>
-                            <td class="px-6 py-4 text-xs text-slate-500">${escapeText(log.logged_by_name || 'System')}</td>
+                            <td class="px-6 py-4 text-xs text-slate-700">
+                                <div class="font-semibold text-emerald-950">${escapeText(loggerName)}</div>
+                                ${roleBadge}
+                            </td>
                         </tr>
                     `;
                 }).join('');
@@ -402,7 +427,7 @@
                 ? 'report-type-tab px-5 py-2.5 rounded-lg text-xs font-bold transition-all bg-primary text-white shadow-sm'
                 : 'report-type-tab px-5 py-2.5 rounded-lg text-xs font-bold transition-all text-on-surface-variant hover:text-primary';
             if (isUsage) {
-                loadUsageReport(currentUsagePeriod, currentUsageCategory);
+                loadUsageReport(currentUsagePeriod, currentUsageCategory, currentUsageLoggedBy);
             }
         }
 
@@ -420,12 +445,13 @@
             btn.addEventListener('click', () => {
                 if (usageStartInput) usageStartInput.value = '';
                 if (usageEndInput) usageEndInput.value = '';
-                loadUsageReport(btn.dataset.usagePeriod, currentUsageCategory);
+                loadUsageReport(btn.dataset.usagePeriod, currentUsageCategory, currentUsageLoggedBy);
             });
         });
-        usageCategorySelect?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, usageCategorySelect.value));
-        usageStartInput?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, currentUsageCategory));
-        usageEndInput?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, currentUsageCategory));
+        usageCategorySelect?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, usageCategorySelect.value, currentUsageLoggedBy));
+        usageUserSelect?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, currentUsageCategory, usageUserSelect.value));
+        usageStartInput?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, currentUsageCategory, currentUsageLoggedBy));
+        usageEndInput?.addEventListener('change', () => loadUsageReport(currentUsagePeriod, currentUsageCategory, currentUsageLoggedBy));
 
         const params = new URLSearchParams(window.location.search);
         const urlPeriod = params.get('period');

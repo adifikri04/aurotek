@@ -262,7 +262,17 @@ class ClientProgramQrAndMultiProofTest extends TestCase
             ->assertJsonPath('data.summary.total_logs', 3)
             ->assertJsonPath('data.summary.total_cycles', 4)
             ->assertJsonPath('data.summary.total_units_deployed', 13)
-            ->assertJsonPath('data.summary.unique_programs', 1);
+            ->assertJsonPath('data.summary.unique_programs', 1)
+            ->assertJsonPath('data.logged_by_options.0', 'staff@aurorasystem.com')
+            ->assertJsonPath('data.logged_by_breakdown.0.name', 'staff@aurorasystem.com')
+            ->assertJsonPath('data.logged_by_breakdown.0.role', 'Staff')
+            ->assertJsonPath('data.logs.0.logged_by_name', 'staff@aurorasystem.com')
+            ->assertJsonPath('data.logs.0.logged_by_role', 'Staff');
+
+        $this->actingAs($this->admin)
+            ->getJson('/api/usage-report-summary?start_date=2026-12-29&end_date=2026-12-30&logged_by=admin@aurorasystem.com')
+            ->assertStatus(200)
+            ->assertJsonPath('data.summary.total_logs', 0);
 
         $this->actingAs($this->admin)
             ->get('/api/generate-usage-report?start_date=2026-12-29&end_date=2026-12-30')
@@ -270,6 +280,8 @@ class ClientProgramQrAndMultiProofTest extends TestCase
             ->assertSee('Kem Kepimpinan High Rope')
             ->assertSee('SMK Tanjung Malim')
             ->assertSee('SET A - Kong Seat Harness')
+            ->assertSee('staff@aurorasystem.com')
+            ->assertSee('(Staff)')
             ->assertDontSee('unit(s)');
     }
 }

@@ -974,7 +974,10 @@ window.loadUsageHistory = async function() {
                     <td class="px-6 py-4 text-xs">${progHtml}</td>
                     <td class="px-6 py-4 text-xs font-bold text-primary">+${log.added_usage} ${log.added_usage === 1 ? 'use' : 'uses'}</td>
                     <td class="px-6 py-4">${srcBadge}</td>
-                    <td class="px-6 py-4 text-xs text-slate-500">${escapeHtml(log.logged_by_name || 'System')}</td>
+                    <td class="px-6 py-4 text-xs text-slate-700">
+                        <div class="font-semibold text-emerald-950">${escapeHtml(log.logged_by_display || log.logged_by_name || 'System')}</div>
+                        ${log.logged_by_role ? `<span class="inline-block px-2 py-0.5 mt-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase">${escapeHtml(log.logged_by_role)}</span>` : ''}
+                    </td>
                 </tr>
             `;
         }).join('');

@@ -425,12 +425,15 @@ class EquipmentController extends Controller
 
         $query = DB::table('usage_logs as u')
             ->leftJoin('equipment as e', 'u.equipment_id', '=', 'e.equipment_id')
+            ->leftJoin('users as u_log', 'u.logged_by', '=', 'u_log.user_id')
             ->select(
                 'u.*',
                 'e.name as equipment_name',
                 'e.category as equipment_category',
                 'e.serial_number',
-                'e.group_size'
+                'e.group_size',
+                DB::raw('COALESCE(u.logged_by_name, u_log.username) as logged_by_display'),
+                'u_log.role as logged_by_role'
             );
 
         if ($request->filled('start_date')) {

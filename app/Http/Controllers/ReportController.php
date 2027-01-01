@@ -269,7 +269,8 @@ class ReportController extends Controller
             (string) $request->query('period', 'monthly'),
             (string) $request->query('category', 'all'),
             $request->query('start_date'),
-            $request->query('end_date')
+            $request->query('end_date'),
+            (string) $request->query('logged_by', 'all')
         );
 
         return view('pdf.usage-report', $reportData);
@@ -292,7 +293,8 @@ class ReportController extends Controller
                 (string) $request->query('period', 'monthly'),
                 (string) $request->query('category', 'all'),
                 $request->query('start_date'),
-                $request->query('end_date')
+                $request->query('end_date'),
+                (string) $request->query('logged_by', 'all')
             );
 
             return response()->json([
@@ -302,6 +304,9 @@ class ReportController extends Controller
                     'category' => $reportData['selectedCategory'],
                     'category_label' => $reportData['selectedCategoryLabel'],
                     'categories' => $reportData['categories'],
+                    'logged_by' => $reportData['selectedLoggedBy'],
+                    'logged_by_options' => $reportData['loggedByOptions'],
+                    'logged_by_breakdown' => $reportData['loggedByBreakdown'],
                     'date_range' => [
                         'start' => $reportData['startDate']->toDateString(),
                         'end' => $reportData['endDate']->toDateString(),
@@ -327,6 +332,9 @@ class ReportController extends Controller
      *     selectedCategory: string,
      *     selectedCategoryLabel: string,
      *     categories: Collection<int, string>,
+     *     selectedLoggedBy: string,
+     *     loggedByOptions: Collection<int, string>,
+     *     loggedByBreakdown: Collection<int, array{name: string, role: string|null, logs_count: int, cycles_count: int}>,
      *     startDate: Carbon,
      *     endDate: Carbon,
      *     dateRangeFormatted: string,
@@ -346,7 +354,8 @@ class ReportController extends Controller
         string $rawPeriod,
         string $rawCategory = 'all',
         ?string $customStart = null,
-        ?string $customEnd = null
+        ?string $customEnd = null,
+        string $rawLoggedBy = 'all'
     ): array {
         $period = $this->resolvePeriod($rawPeriod);
         $selectedCategory = trim($rawCategory);
@@ -354,6 +363,11 @@ class ReportController extends Controller
             $selectedCategory = 'all';
         }
         $selectedCategoryLabel = $selectedCategory === 'all' ? 'All Categories' : $selectedCategory;
+
+        $selectedLoggedBy = trim($rawLoggedBy);
+        if ($selectedLoggedBy === '' || strtolower($selectedLoggedBy) === 'all') {
+            $selectedLoggedBy = 'all';
+        }
 
         $endDate = $customEnd ? Carbon::parse($customEnd)->endOfDay() : Carbon::now();
         $startDate = $customStart
@@ -370,28 +384,58 @@ class ReportController extends Controller
             ->values();
 
         $logs = collect();
+        $loggedByOptions = collect();
         if (Schema::hasTable('usage_logs')) {
-            $query = DB::table('usage_logs as u')
+            $baseQuery = DB::table('usage_logs as u')
                 ->leftJoin('equipment as e', 'u.equipment_id', '=', 'e.equipment_id')
+                ->leftJoin('users as u_log', 'u.logged_by', '=', 'u_log.user_id')
                 ->select(
                     'u.*',
                     'e.name as equipment_name',
                     'e.category as equipment_category',
                     'e.serial_number',
                     'e.geographical_area',
-                    'e.group_size'
+                    'e.group_size',
+                    DB::raw('COALESCE(u.logged_by_name, u_log.username) as logged_by_display'),
+                    'u_log.role as logged_by_role'
                 )
                 ->whereBetween('u.activity_date', [$startDate->toDateString(), $endDate->toDateString()]);
 
             if ($selectedCategory !== 'all') {
-                $query->where('e.category', $selectedCategory);
+                $baseQuery->where('e.category', $selectedCategory);
             }
 
-            $logs = $query
+            $allScopedLogs = (clone $baseQuery)
                 ->orderBy('u.activity_date', 'desc')
                 ->orderBy('u.usage_log_id', 'desc')
                 ->get();
+
+            $loggedByOptions = $allScopedLogs
+                ->map(fn (object $row): string => (string) ($row->logged_by_display ?: 'System'))
+                ->unique()
+                ->sort()
+                ->values();
+
+            $logs = $selectedLoggedBy === 'all'
+                ? $allScopedLogs
+                : $allScopedLogs->filter(
+                    fn (object $row): bool => strtolower((string) ($row->logged_by_display ?: 'System')) === strtolower($selectedLoggedBy)
+                )->values();
         }
+
+        $loggedByBreakdown = $logs
+            ->groupBy(fn (object $row): string => (string) ($row->logged_by_display ?: 'System'))
+            ->map(function (Collection $group, string $name): array {
+                $first = $group->first();
+
+                return [
+                    'name' => $name,
+                    'role' => $first->logged_by_role ?? null,
+                    'logs_count' => $group->count(),
+                    'cycles_count' => (int) $group->sum('added_usage'),
+                ];
+            })
+            ->values();
 
         $uniquePrograms = $logs
             ->filter(fn (object $row): bool => ! empty($row->program_name))
@@ -420,6 +464,9 @@ class ReportController extends Controller
             'selectedCategory' => $selectedCategory,
             'selectedCategoryLabel' => $selectedCategoryLabel,
             'categories' => $categories,
+            'selectedLoggedBy' => $selectedLoggedBy,
+            'loggedByOptions' => $loggedByOptions,
+            'loggedByBreakdown' => $loggedByBreakdown,
             'startDate' => $startDate,
             'endDate' => $endDate,
             'dateRangeFormatted' => $dateRangeFormatted,
